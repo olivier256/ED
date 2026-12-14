@@ -1,0 +1,64 @@
+texte "Le chat et le chaton. Un chat noir."
+touche ENTER
+texte "Fin du chat"
+snap 01_saisie
+touche CTRL+H
+texte "chat"
+touche TAB
+texte "CHIEN"
+touche TAB SPACE TAB SPACE
+snap 02_remplacer_options
+touche TAB TAB ENTER
+snap 03_tout_remplace
+touche CTRL+Z
+snap 04_annule
+touche CTRL+Y
+snap 05_refait
+touche CTRL+Z
+touche CTRL+HOME
+touche CTRL+H
+texte "chat"
+touche TAB
+texte "felin"
+touche TAB SPACE
+touche ENTER
+snap 06_verif1
+touche ENTER
+snap 07_verif2
+texte "i"
+snap 08_verif3
+touche ESC
+snap 09_fin_verif
+touche CTRL+S
+snap 10_enreg_sous
+texte "nouveau.txt"
+touche ENTER
+snap 11_enregistre
+touche SHIFT+CTRL+S
+texte "pixel.c"
+touche ENTER
+snap 12_ecraser
+texte "n"
+snap 13_apres_non
+alt
+touche RIGHT ENTER
+snap 14_menu_edition
+touche ENTER
+snap 15_annuler_par_menu
+touche ALT+Q
+snap 16_altQ_aide
+touche ESC
+touche CTRL+Q
+snap 17_quitter
+touche ESC
+touche F10
+texte "r"
+snap 18_f10_r
+texte "c"
+snap 19_chercher
+touche ENTER
+snap 20_trouve
+touche F3
+snap 21_suivant
+touche CTRL+Q
+texte "n"

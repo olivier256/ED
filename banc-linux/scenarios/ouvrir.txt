@@ -1,0 +1,36 @@
+touche CTRL+O
+texte "*.txt"
+touche ENTER
+snap 01_filtre
+texte "src"
+touche ENTER
+snap 02_dans_src
+texte "..\docs\"
+touche ENTER
+snap 03_docs
+touche TAB TAB
+touche END
+snap 04_fin_liste_rep
+touche ENTER
+snap 05_lecteur_D
+touche HOME
+touche UP
+touche END
+touche UP UP UP
+touche ENTER
+snap 06_avant_A
+touche END UP UP
+touche ENTER
+snap 07_erreur_A
+touche ENTER
+snap 08_apres_erreur
+touche STAB STAB
+texte "jeux\tetris.txt"
+touche ENTER
+snap 09_ouvert
+touche CTRL+O
+snap 10_reouvre
+texte "c:\work\inconnu.txt"
+touche ENTER
+snap 11_introuvable
+touche CTRL+Q

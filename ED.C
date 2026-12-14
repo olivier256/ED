@@ -21,7 +21,7 @@
 #include "ed.h"
 
 unsigned _heaplen = 1024;       /* tas proche : presque inutilise */
-unsigned _stklen = 2048;
+unsigned _stklen = 4096;      /* boites de dialogue imbriquees */
 
 static pos_t cur = 0;           /* position du curseur */
 static pos_t anchor = NOPOS;    /* autre bout de la selection */
@@ -43,7 +43,9 @@ static char *msg = 0;           /* message de la ligne du bas, ou 0 */
 static int msg_warn = 0;        /* avertissement (rouge) et non information */
 static unsigned long msg_t = 0; /* top d'horloge de son affichage */
 static int as_failed = 0;       /* sauvegarde auto en echec, boite deja montree */
-static char findstr[64];
+static char findstr[64];       /* texte cherche */
+static char repstr[64];         /* texte de remplacement */
+static int f_case = 0, f_word = 0;  /* differencier la casse, mot entier */
 static pos_t rs[4 * SROWS + 1];
 
 /*
@@ -533,36 +535,39 @@ static pos_t para_down(pos_t p)
 /* ------------------------------------------------------------ ecran */
 
 /*
- * Ligne du bas : la bordure du cadre, ou le message en cours a sa
- * place (le texte garde ses 23 rangees dans les deux cas).
+ * Barre d'etat (derniere rangee) : a gauche, le message en cours ou
+ * l'aide permanente ; a droite, le mode de frappe (INS ou RFP).
+ * Information : blanc sur cyan, 3 s ou jusqu'a la touche suivante.
+ * Avertissement : blanc sur rouge, jusqu'a la touche suivante.
  */
-static void draw_bottom(void)
-{
-    int r = TROW0 + TROWS, a;
+#define SDIV    (SCOLS - 6)             /* colonne du separateur */
 
-    if (msg) {
-        a = msg_warn ? A_WARN : A_STAT;
-        scr_fill(r, 0, SCOLS, ' ', a);
-        scr_puts(r, 1, msg, a);
-    } else {
-        scr_fill(r, 0, SCOLS, 0xC4, A_FRAME);
-        scr_fill(r, 0, 1, 0xC0, A_FRAME);
-        scr_fill(r, SCOLS - 1, 1, 0xD9, A_FRAME);
-    }
+static void draw_status(void)
+{
+    int a = (msg && msg_warn) ? A_WARN : A_STAT;
+
+    scr_fill(SROW, 0, SDIV, ' ', a);
+    scr_puts(SROW, 1, msg ? msg : "ED " ED_VERSION "   F1=Aide   ALT=Activer le menu", a);
+    scr_fill(SROW, SDIV, SCOLS - SDIV, ' ', A_STAT2);
+    scr_fill(SROW, SDIV, 1, 0xB3, A_STAT2);
+    scr_puts(SROW, SDIV + 2, insmode ? "INS" : "RFP", A_STAT2);
 }
 
+/* Cadre du texte : rangees TROW0 - 1 et TROW0 + TROWS */
 static void draw_frame(void)
 {
-    int r;
+    int r, rb = TROW0 + TROWS;
 
-    scr_fill(0, 0, SCOLS, 0xC4, A_FRAME);
-    scr_fill(0, 0, 1, 0xDA, A_FRAME);
-    scr_fill(0, SCOLS - 1, 1, 0xBF, A_FRAME);
-    for (r = TROW0; r < TROW0 + TROWS; r++) {
+    scr_fill(TROW0 - 1, 0, SCOLS, 0xC4, A_FRAME);
+    scr_fill(TROW0 - 1, 0, 1, 0xDA, A_FRAME);
+    scr_fill(TROW0 - 1, SCOLS - 1, 1, 0xBF, A_FRAME);
+    for (r = TROW0; r < rb; r++) {
         scr_fill(r, 0, 1, 0xB3, A_FRAME);
         scr_fill(r, SCOLS - 1, 1, 0xB3, A_FRAME);
     }
-    draw_bottom();
+    scr_fill(rb, 0, SCOLS, 0xC4, A_FRAME);
+    scr_fill(rb, 0, 1, 0xC0, A_FRAME);
+    scr_fill(rb, SCOLS - 1, 1, 0xD9, A_FRAME);
 }
 
 /*
@@ -599,8 +604,8 @@ static void draw_title(void)
     if (dirty) { t[n++] = ' '; t[n++] = '*'; }
     t[n++] = ' ';
     t[n] = 0;
-    scr_fill(0, 1, SCOLS - 2, 0xC4, A_FRAME);
-    scr_puts(0, (SCOLS - n) / 2, t, A_TITLE);
+    scr_fill(TROW0 - 1, 1, SCOLS - 2, 0xC4, A_FRAME);
+    scr_puts(TROW0 - 1, (SCOLS - n) / 2, t, A_TITLE);
 }
 
 static void ensure_visible(void)
@@ -635,7 +640,9 @@ static void ensure_visible(void)
         top = row_start(top - 1);
 }
 
-static void render(void)
+/* Compose tout l'ecran dans scr_sh, sans l'afficher (sert aussi de
+   fond aux menus : ui_paint) */
+static void compose(void)
 {
     pos_t r, L = BLEN();
     int i;
@@ -671,40 +678,19 @@ static void render(void)
     }
 #endif
     if (crow < 0) { crow = 0; ccol = 0; }
+    mnu_bar(-1, 0);
+    draw_frame();
     draw_title();
     draw_scroll();
-    draw_bottom();
+    draw_status();
+}
+
+static void render(void)
+{
+    compose();
     scr_flush();
     scr_cursor(TROW0 + crow, TCOL0 + ccol);
     scr_shape(insmode);
-}
-
-/* -------------------------------------------- saisie en ligne d'etat */
-
-static int prompt(char *label, char *buf, int max)
-{
-    char line[SCOLS + 1];
-    int n = strlen(buf), k, sh, ll = strlen(label);
-
-    for (;;) {
-        scr_fill(SROWS - 1, 0, SCOLS, ' ', A_STAT);
-        strcpy(line, label);
-        strcat(line, buf);
-        scr_puts(SROWS - 1, 1, line, A_STAT);
-        scr_flush();
-        scr_cursor(SROWS - 1, 1 + ll + n);
-        while (!kbd_pending()) kbd_idle();
-        k = kbd_get(&sh);
-        if (k == K_ENTER) return 1;
-        if (k == K_ESC) return 0;
-        if (k == K_BKSP) {
-            if (n) buf[--n] = 0;
-        } else if (k >= 32 && k < 256 && k != 127 && n < max &&
-                   1 + ll + n < SCOLS - 1) {
-            buf[n++] = (char)k;
-            buf[n] = 0;
-        }
-    }
 }
 
 /* ------------------------------------------------------- fichiers */
@@ -782,7 +768,7 @@ static void about_box(void)
 
     buf_mem(&kc, &kh);
     strcpy(t, "ED version " ED_VERSION "\n\n"
-              "Editeur de texte pour MS-DOS\n"
+              "Editeur de texte pour MS-DOS, facon EDIT\n"
               "Turbo C 2.0, modele small\n\n"
               "Texte en memoire ");
     strcat(t, buf_where[0] == 'E' ? "paginee (EMS)" : "conventionnelle");
@@ -793,8 +779,23 @@ static void about_box(void)
         q = utos(kh, q + 3);
     }
     strcpy(q, kh ? " Ko (conventionnelle + EMS)" : " Ko (conventionnelle)");
-    dlg_box("A propos", t, ok, 1, 0, 0);
+    dlg_box("A propos de ED", t, ok, 1, 0, 0);
     render();
+}
+
+/* Le fichier nm existe deja (et ce n'est pas le document) : le remplacer ? */
+static int confirm_overwrite(char *nm)
+{
+    static char *b[2] = { "Oui", "Non" };
+    static char t[140];
+    int r;
+
+    if (strcmp(nm, fname) == 0 || !fio_exists(nm)) return 1;
+    strcpy(t, nm);
+    strcat(t, "\nexiste d\202j\205. Voulez-vous le remplacer ?");
+    r = dlg_box("Enregistrer sous", t, b, 2, 1, 1);
+    render();
+    return r == 0;
 }
 
 static int do_save(int asname)
@@ -803,8 +804,12 @@ static int do_save(int asname)
 
     strcpy(old, fname);
     if (asname || !fname[0]) {
-        strcpy(nm, fname);
-        if (!prompt("Enregistrer sous : ", nm, 79) || !nm[0])
+        if (!fdl_saveas(fname, nm)) {
+            render();
+            return 0;
+        }
+        render();
+        if (!confirm_overwrite(nm))
             return 0;
         strcpy(fname, nm);
     }
@@ -899,29 +904,326 @@ static int load_file(char *name, int isnew_ok, int how)
     return 1;
 }
 
-static void do_find(int again)
+/* Les n octets en p forment-ils un mot entier ? */
+static int whole_word(pos_t p, int n)
 {
-    pos_t start, r;
-    int n;
+    return (p == 0 || !isword(buf_at(p - 1))) &&
+           (p + n >= BLEN() || !isword(buf_at(p + n)));
+}
 
-    if (!again || !findstr[0])
-        if (!prompt("Chercher : ", findstr, 63) || !findstr[0])
-            return;
-    n = strlen(findstr);
-    start = has_sel() ? sel_a() + 1 : cur;
-    r = buf_search(start, findstr, n);
-    if (r == NOPOS) {
-        r = buf_search(0, findstr, n);
-        if (r != NOPOS) say("Recherche reprise au debut", 0);
+/* Occurrence de findstr a partir de from, selon les options ; NOPOS si aucune */
+static pos_t search(pos_t from)
+{
+    pos_t r;
+    int n = strlen(findstr);
+
+    for (;;) {
+        r = buf_search(from, findstr, n, f_case);
+        if (r == NOPOS || !f_word || whole_word(r, n)) return r;
+        from = r + 1;
     }
-    if (r == NOPOS) {
-        say("Introuvable", 0);
-        return;
-    }
+}
+
+/* Selectionne l'occurrence trouvee en r */
+static void select_at(pos_t r, int n)
+{
     anchor = NOPOS;
     set_cur(r);
     anchor = r;
     set_cur(r + n);
+}
+
+/* Texte propose dans les boites : la selection si elle est courte et
+   sur une seule ligne, sinon le mot sous le curseur, sinon le dernier */
+static void guess_find(void)
+{
+    pos_t a, b, p;
+    int n = 0;
+
+    if (has_sel()) {
+        a = sel_a();
+        b = sel_b();
+    } else {
+        a = cur;
+        while (a > 0 && isword(buf_at(a - 1))) a--;
+        b = a;
+        while (b < BLEN() && isword(buf_at(b))) b++;
+    }
+    if (b <= a || b - a >= (pos_t)sizeof(findstr)) return;
+    for (p = a; p < b; p++)
+        if (buf_at(p) == '\n') return;
+    for (p = a; p < b; p++)
+        findstr[n++] = (char)buf_at(p);
+    findstr[n] = 0;
+}
+
+static struct dctl fctl[10];
+
+static void fset(int i, int type, int row, int col, int w, char *text)
+{
+    struct dctl *c = fctl + i;
+
+    memset(c, 0, sizeof(*c));
+    c->type = type;
+    c->row = row;
+    c->col = col;
+    c->w = w;
+    c->text = text;
+}
+
+/*
+ * Boite Chercher (rep = 0) ou Remplacer (rep = 1), comme dans EDIT.
+ * Rend l'indice du bouton choisi : Chercher : 0 = OK ; Remplacer :
+ * 0 = Chercher et verifier, 1 = Tout remplacer ; -1 = Annuler.
+ */
+static int find_box(int rep)
+{
+    struct dlg d;
+    int r, i = 0, cb;
+
+    guess_find();
+    memset(&d, 0, sizeof(d));
+    d.title = rep ? "Remplacer" : "Chercher";
+    d.c = fctl;
+    d.w = rep ? 72 : 66;
+    fset(i++, DC_TEXT, 2, 2, 0, "Texte \205 chercher :");
+    fset(i, DC_EDIT, 2, 23, d.w - 27, 0);
+    fctl[i].buf = findstr;
+    fctl[i++].max = sizeof(findstr) - 1;
+    if (rep) {
+        fset(i++, DC_TEXT, 5, 2, 0, "Remplacer par     :");
+        fset(i, DC_EDIT, 5, 23, d.w - 27, 0);
+        fctl[i].buf = repstr;
+        fctl[i++].max = sizeof(repstr) - 1;
+    }
+    cb = rep ? 8 : 5;
+    fset(i, DC_CHECK, cb, 4, 0, "Diff\202rencier Majuscules/minuscules");
+    fctl[i++].val = f_case;
+    fset(i, DC_CHECK, cb, d.w - 20, 0, "Mot entier");
+    fctl[i++].val = f_word;
+    d.sep = cb + 2;
+    d.h = d.sep + 3;
+    if (rep) {
+        fset(i++, DC_BTN, 0, 0, 0, "Chercher et v\202rifier");
+        fset(i++, DC_BTN, 0, 0, 0, "Tout remplacer");
+    } else
+        fset(i++, DC_BTN, 0, 0, 0, "OK");
+    fset(i++, DC_BTN, 0, 0, 0, "Annuler");
+    d.nc = i;
+    d.def = rep ? i - 3 : i - 2;
+    d.cancel = i - 1;
+    d.focus = 1;
+    r = dlg_run(&d);
+    render();
+    if (r == d.cancel || !findstr[0]) return -1;
+    f_case = fctl[rep ? 4 : 2].val;
+    f_word = fctl[rep ? 5 : 3].val;
+    return r - d.def;
+}
+
+/* Chercher (again = 0 : boite d'abord) */
+static void do_find(int again)
+{
+    pos_t start, r;
+
+    if ((!again || !findstr[0]) && find_box(0) < 0)
+        return;
+    start = has_sel() ? sel_a() + 1 : cur;
+    r = search(start);
+    if (r == NOPOS) {
+        r = search(0);
+        if (r != NOPOS) say("Recherche reprise au d\202but", 0);
+    }
+    if (r == NOPOS) {
+        say("Texte introuvable", 0);
+        return;
+    }
+    select_at(r, strlen(findstr));
+}
+
+/* Insere n octets au curseur, sans memoriser pour l'annulation */
+static int ins_raw(char *t, int n)
+{
+    int i;
+
+    while (n > 0 && !buf_ins(cur, t, n))
+        if (!hist_yield()) {
+            say("Memoire pleine", 1);
+            return 0;
+        }
+    if (cur < top) top += n;
+    cur += n;
+    for (i = 0; i < n; i++)
+        if (t[i] == '\n') { npara++; curpara++; }
+    dirty = asdirty = 1;
+    neednorm = 1;
+    return 1;
+}
+
+/*
+ * Remplace les occurrences comprises entre a et b (b : fin de la
+ * derniere) par repstr. Une seule modification pour l'annulation :
+ * le texte de [a, b) avant, et le meme passage apres. ask : demander
+ * pour chacune (Remplacer / Ignorer / Annuler). Rend le nombre de
+ * remplacements ; *stop : Annuler choisi.
+ */
+static long replace_range(pos_t a, pos_t b, int ask, int *stop)
+{
+    static char *btn[3] = { "Remplacer", "Ignorer", "Annuler" };
+    int n = strlen(findstr), rl = strlen(repstr), ch;
+    long count = 0;
+    pos_t r = a;
+
+    *stop = 0;
+    u_begin(a, b, R_NONE);
+    while ((r = search(r)) != NOPOS && r + n <= b) {
+        if (ask) {
+            select_at(r, n);
+            render();
+            dlg_avoid = TROW0 + crow;
+            ch = dlg_box("Remplacer", "Remplacer cette occurrence ?", btn, 3, 0, 2);
+            dlg_avoid = -1;
+            if (ch == 2) { *stop = 1; break; }
+            if (ch == 1) { r += n; continue; }
+        }
+        del_range(r, r + n);
+        if (!ins_raw(repstr, rl)) { *stop = 1; break; }
+        b += rl - n;
+        r += rl;
+        count++;
+    }
+    anchor = NOPOS;
+    if (u_have) {
+        if (count == 0)
+            u_forget();
+        else
+            while (!st_set(ST_UINS, a, b))
+                if (!hist_yield()) {
+                    u_fail();
+                    break;
+                }
+    }
+    return count;
+}
+
+static void do_replace(void)
+{
+    static char t[60];
+    int how, stop, n;
+    pos_t first, last, r, start;
+    long count;
+
+    how = find_box(1);
+    if (how < 0) return;
+    n = strlen(findstr);
+    if (how == 1) {                     /* tout remplacer */
+        first = search(0);
+        if (first == NOPOS) {
+            say("Texte introuvable", 0);
+            return;
+        }
+        for (r = first; r != NOPOS; r = search(r + n))
+            last = r;
+        count = replace_range(first, last + n, 0, &stop);
+    } else {                            /* chercher et verifier, a partir */
+        start = has_sel() ? sel_a() : cur;  /* du curseur, puis du debut */
+        count = 0;
+        if ((r = search(start)) != NOPOS) {
+            for (last = r; (r = search(last + n)) != NOPOS; )
+                last = r;
+            count = replace_range(search(start), last + n, 1, &stop);
+        } else
+            stop = 0;
+        if (!stop && start > 0 && (r = search(0)) != NOPOS && r + n <= start) {
+            for (last = r; (r = search(last + n)) != NOPOS && r + n <= start; )
+                last = r;
+            count += replace_range(search(0), last + n, 1, &stop);
+        }
+        if (count == 0 && !stop && search(0) == NOPOS) {
+            say("Texte introuvable", 0);
+            return;
+        }
+    }
+    utos((unsigned)(count > 65535L ? 65535L : count), t);
+    strcat(t, count > 1 ? " remplacements" : " remplacement");
+    say(t, 0);
+}
+
+/* ---------------------------------------------------- aide : clavier */
+
+static char *keys_txt[] = {
+    "FICHIER",
+    "  Ctrl+N               Nouveau",
+    "  Ctrl+O               Ouvrir",
+    "  Ctrl+S               Enregistrer",
+    "  Maj+Ctrl+S           Enregistrer sous",
+    "  Ctrl+Q               Quitter",
+    "",
+    "EDITION",
+    "  Ctrl+Z               Annuler",
+    "  Ctrl+Y, Maj+Ctrl+Z   Refaire",
+    "  Ctrl+X               Couper",
+    "  Ctrl+C               Copier",
+    "  Ctrl+V               Coller",
+    "  Suppr                Effacer (la s\202lection)",
+    "  Ctrl+A               Tout s\202lectionner",
+    "  Inser                Insertion / remplacement",
+    "",
+    "RECHERCHE",
+    "  Ctrl+F               Chercher",
+    "  Ctrl+G, F3           Poursuivre la recherche",
+    "  Ctrl+H               Remplacer",
+    "",
+    "DEPLACEMENTS (Maj en plus : s\202lection)",
+    "  Fl\212ches             Caract\212re, rang\202e",
+    "  Ctrl+Gauche/Droite   Mot pr\202c\202dent / suivant",
+    "  Ctrl+Haut/Bas        Paragraphe pr\202c\202dent / suivant",
+    "  D\202but, Fin           D\202but / fin de la rang\202e",
+    "  PgPrec, PgSuiv       Page pr\202c\202dente / suivante",
+    "  Ctrl+D\202but, Ctrl+Fin D\202but / fin du texte",
+    "  Echap                Annule la s\202lection",
+    "",
+    "EFFACEMENT",
+    "  Retour arri\212re, Suppr Caract\212re (ou s\202lection)",
+    "  Ctrl+Retour arri\212re   Mot pr\202c\202dent",
+    "  Ctrl+Suppr           Mot suivant",
+    "",
+    "MENUS ET AIDE",
+    "  Alt, F10             Active la barre de menus",
+    "  Alt+F, E, R, A       Ouvre un menu",
+    "  F1                   Cette liste",
+    "  Ctrl+P               A propos de ED"
+};
+
+static void keys_box(void)
+{
+    struct dlg d;
+    struct dctl c[2];
+
+    memset(&d, 0, sizeof(d));
+    memset(c, 0, sizeof(c));
+    c[0].type = DC_LIST;
+    c[0].row = 1;
+    c[0].col = 2;
+    c[0].w = 58;
+    c[0].h = 17;
+    c[0].item = keys_txt;
+    c[0].n = sizeof(keys_txt) / sizeof(keys_txt[0]);
+    c[0].cols = 1;
+    c[0].ro = 1;
+    c[1].type = DC_BTN;
+    c[1].text = "OK";
+    d.title = "Clavier";
+    d.w = 62;
+    d.h = 21;
+    d.sep = 18;
+    d.c = c;
+    d.nc = 2;
+    d.def = 1;
+    d.cancel = 1;
+    d.focus = 0;
+    dlg_run(&d);
+    render();
 }
 
 /* -------------------------------------------------- presse-papiers */
@@ -1011,12 +1313,53 @@ static void autosave(void)
 
 /* -------------------------------------------------------- commandes */
 
+/* Commande disponible ? (les autres sont grisees dans les menus) */
+static int cmd_ok(int cmd)
+{
+    switch (cmd) {
+    case C_CUT:
+    case C_COPY:
+    case C_CLEAR:    return has_sel();
+    case C_PASTE:    return buf_cliplen() > 0;
+    case C_FINDNEXT: return findstr[0] != 0;
+    case C_UNDO:     return (u_have && !u_undone) || jn_len(ST_JRN) > 0;
+    case C_REDO:     return (u_have && u_undone) || jn_len(ST_RED) > 0;
+    }
+    return cmd != C_NONE;
+}
+
+static void do_open(void)
+{
+    char nm[81];
+    int how;
+
+    /* le nom d'abord, puis NOM.SAV, puis le sort du texte en cours :
+       Annuler ne doit rien avoir touche */
+    if (!fdl_open(nm)) {
+        render();
+        return;
+    }
+    render();
+    how = sav_choice(nm, 0);
+    if (how != S_CANCEL && confirm_discard())
+        load_file(nm, 0, how);
+}
+
 static void handle(int k, int shift)
 {
-    int cmd = key_cmd(k), keepgoal = 0;
+    int cmd = key_cmd(k), keepgoal = 0, m;
     pos_t p;
 
     u_keep = 0;
+    if ((m = mnu_alt(k)) >= 0 || cmd == C_MENU) {
+        cmd = mnu_run(m);                   /* menus : la commande choisie */
+        shift = 0;
+        render();
+        if (cmd == C_NONE) {
+            u_keep = u_run != R_NONE;       /* le groupe de frappe continue */
+            return;
+        }
+    }
     switch (cmd) {
     case C_NONE:
         if (k >= 32 && k < 256 && k != 127) type_char(k);
@@ -1049,6 +1392,7 @@ static void handle(int k, int shift)
         if (has_sel()) del_sel_rec();
         else if (cur < BLEN()) del_char();
         break;
+    case C_CLEAR:    del_sel_rec(); break;
     case C_WBKSP:
         if (has_sel()) del_sel_rec();
         else del_rec(word_left(cur), cur);
@@ -1067,21 +1411,10 @@ static void handle(int k, int shift)
     case C_PASTE:    do_paste(); break;
     case C_FIND:     do_find(0); break;
     case C_FINDNEXT: do_find(1); break;
-    case C_SAVE:     do_save(shift); break;
-    case C_OPEN: {
-        char nm[81];
-        int how;
-
-        /* le nom d'abord, puis NOM.SAV, puis le sort du texte en cours :
-           Annuler ne doit rien avoir touche */
-        nm[0] = 0;
-        if (prompt("Ouvrir : ", nm, 79) && nm[0]) {
-            how = sav_choice(nm, 0);
-            if (how != S_CANCEL && confirm_discard())
-                load_file(nm, 0, how);
-        }
-        break;
-    }
+    case C_REPLACE:  do_replace(); break;
+    case C_SAVE:     do_save(shift); break;     /* Maj : enregistrer sous */
+    case C_SAVEAS:   do_save(1); break;
+    case C_OPEN:     do_open(); break;
     case C_NEW:
         if (confirm_discard()) {
             buf_reset();
@@ -1094,6 +1427,7 @@ static void handle(int k, int shift)
         break;
     case C_UNDO:     do_undo(shift); break;     /* Maj : refaire */
     case C_REDO:     do_undo(1); break;
+    case C_KEYS:     keys_box(); break;
     case C_ABOUT:    about_box(); break;
     }
     if (!keepgoal) goal = -1;
@@ -1109,13 +1443,14 @@ static void usage(void)
     puts("    - 8Mo en memoire paginee (HIMEM.SYS /NUMHANDLES=128)");
     puts("    - Prevoir environ trois fois la taille du texte en memoire");
     puts("");
-    puts("Ctrl+P dans ED : a propos (version).");
+    puts("Dans ED : Alt ou F10 pour les menus, F1 pour la liste des touches.");
 }
 
 int main(int argc, char *argv[])
 {
     int i, k, shift, oldbrk, how;
     char *file = 0, *a;
+    static char full[81];
 
     for (i = 1; i < argc; i++) {
         a = argv[i];
@@ -1140,8 +1475,10 @@ int main(int argc, char *argv[])
         return 1;
     }
     trows = TROWS;
-    draw_frame();
     lay_w = LAYW;
+    ui_paint = compose;
+    mnu_enabled = cmd_ok;
+    fdl_init();
 
     ctrlbrk(on_break);
     harderr(on_crit);
@@ -1150,6 +1487,11 @@ int main(int argc, char *argv[])
 
     fname[0] = 0;
     msg = 0;
+    if (file) {                         /* nom complet : le repertoire */
+        fdl_full(file, full);           /* affiche par les boites peut changer */
+        file = full;
+    }
+    compose();                          /* fond des boites du demarrage */
     how = sav_choice(file ? file : "", 1);
     if (how == S_CANCEL)
         quit = 1;
@@ -1161,9 +1503,14 @@ int main(int argc, char *argv[])
     }
 
     while (!quit) {
+        k = 0;
         if (!kbd_pending()) {
             render();
             while (!kbd_pending()) {    /* attente du clavier (HLT) */
+                if (kbd_alttap()) {     /* Alt seul : la barre de menus */
+                    k = K_ALTTAP;
+                    break;
+                }
                 if (autosave_due(1)) {
                     autosave();
                     render();
@@ -1175,7 +1522,8 @@ int main(int argc, char *argv[])
                 kbd_idle();
             }
         }
-        k = kbd_get(&shift);
+        if (k) shift = 0;
+        else k = kbd_get(&shift);
         lastkey = kbd_ticks();
         msg = 0;
         handle(k, shift);

@@ -108,11 +108,48 @@ void kbd_idle(void)
     halt();
 }
 
+/*
+ * Alt appuye puis relache seul active la barre de menus, comme dans
+ * EDIT. Aucune touche n'arrive dans le tampon pour cela : on surveille
+ * l'etat des touches de controle (0040:0017, bit 3 = Alt) pendant
+ * l'attente. Alt seul arme ; Ctrl ou Maj en meme temps desarment ; une
+ * touche lue (Alt+lettre) desarme aussi.
+ */
+static int alt_arm = 0;
+
+int kbd_alttap(void)
+{
+    int f = *(unsigned char far *)MK_FP(0x40, 0x17) & 0x0F;
+
+    if (f & 0x08) {                     /* Alt enfonce */
+        alt_arm = (f == 0x08) && (alt_arm || !kbd_pending());
+        return 0;
+    }
+    if (alt_arm && !kbd_pending()) {
+        alt_arm = 0;
+        return 1;
+    }
+    alt_arm = 0;
+    return 0;
+}
+
+/* Attend une touche (rend 0 : kbd_get la lira) ou Alt seul (K_ALTTAP) */
+int kbd_wait(void)
+{
+    while (!kbd_pending()) {
+        if (kbd_alttap())
+            return K_ALTTAP;
+        kbd_idle();
+    }
+    return 0;
+}
+
 int kbd_get(int *shift)
 {
     union REGS r;
     int asc, scan;
 
+    alt_arm = 0;
     r.h.ah = kbd_enh ? 0x10 : 0x00;
     int86(0x16, &r, &r);
     asc = r.h.al;
@@ -124,6 +161,8 @@ int kbd_get(int *shift)
 
     if ((asc == 0 || asc == 0xE0) && scan != 0)
         return KX(scan);
+    if (asc == 8 && scan == 0x23)       /* Ctrl+H, et non Retour arriere */
+        return K_CTRLH;
     return asc;
 }
 
@@ -171,6 +210,11 @@ static struct kmap kmap[] = {
     { CTRL('Z'), C_UNDO    },       /* Maj+Ctrl+Z : refaire */
     { CTRL('Y'), C_REDO    },
     { CTRL('P'), C_ABOUT   },       /* Ctrl+P (Ctrl+F1 n'arrive pas dans la VM) */
+    { K_CTRLH,   C_REPLACE },
+    { K_F3,      C_FINDNEXT},       /* comme EDIT */
+    { K_F1,      C_KEYS    },
+    { K_F10,     C_MENU    },
+    { K_ALTTAP,  C_MENU    },
     /*
      * Raccourcis facon Mac a ajouter plus tard, par exemple si
      * l'hote envoie Alt pour Cmd : { KX(0x2E), C_COPY } (Alt+C), etc.
@@ -187,4 +231,3 @@ int key_cmd(int code)
             return k->cmd;
     return C_NONE;
 }
-

@@ -1,12 +1,35 @@
 ED - editeur de texte pour MS-DOS, fichiers de plusieurs Mo
 ===========================================================
 
+Depuis la version 5, ED a l'apparence et l'ergonomie d'EDIT (MS-DOS 6.22) :
+barre de menus, boites de dialogue, barre d'etat. Le moteur (blocs de
+16 Ko en EMS, annulation, enregistrement sur) est celui de la 4.18.
+
 Usage : ED [fichier]
 
 Compilation : MAKE.BAT (Turbo C 2.0, modele small ; MAKE.EXE et MAKEFILE :
 les OBJ vont dans le repertoire OBJ, seul ce qui a change est recompile ;
 pour tout recompiler : del OBJ\*.OBJ), ou ED.PRJ
 dans l'environnement integre (Options > Compiler > Model : Small).
+
+
+Menus
+-----
+Alt (appuye puis relache seul) ou F10 active la barre de menus ; Alt+F,
+Alt+E, Alt+R, Alt+A ouvrent directement Fichier, Edition, Recherche, Aide.
+Fleches pour choisir, Entree ou la lettre en blanc pour executer, Echap
+(ou Alt) pour refermer. La barre d'etat decrit l'element choisi. Les
+commandes indisponibles (Copier sans selection...) sont grisees.
+
+  Fichier    Nouveau Ctrl+N, Ouvrir Ctrl+O, Enregistrer Ctrl+S,
+             Enregistrer sous Maj+Ctrl+S, Quitter Ctrl+Q
+  Edition    Annuler Ctrl+Z, Refaire Ctrl+Y, Couper Ctrl+X, Copier Ctrl+C,
+             Coller Ctrl+V, Effacer Suppr, Tout selectionner Ctrl+A
+  Recherche  Chercher Ctrl+F, Poursuivre la recherche Ctrl+G (ou F3),
+             Remplacer Ctrl+H
+  Aide       Clavier F1 (liste des raccourcis), A propos de Ctrl+P
+
+Les menus sont decrits par les tables de MNU.C.
 
 
 Touches
@@ -20,9 +43,11 @@ Ctrl+A                                 tout selectionner
 Ctrl+C / Ctrl+X / Ctrl+V               copier / couper / coller
 Retour arriere / Suppr                 effacer un caractere (ou la selection)
 Ctrl+Retour arriere / Ctrl+Suppr       effacer le mot precedent / suivant
-Inser                                  insertion / remplacement
-Ctrl+F                                 chercher (sans distinction de casse)
-Ctrl+G                                 occurrence suivante
+Inser                                  insertion / remplacement (INS / RFP
+                                       en bas a droite)
+Ctrl+F                                 chercher (boite Chercher)
+Ctrl+G ou F3                           occurrence suivante
+Ctrl+H                                 remplacer (boite Remplacer)
 Ctrl+S                                 enregistrer
 Maj+Ctrl+S                             enregistrer sous
 Ctrl+O                                 ouvrir
@@ -30,10 +55,45 @@ Ctrl+N                                 nouveau
 Ctrl+Q                                 quitter
 Ctrl+Z                                 annuler la derniere modification
 Ctrl+Y ou Maj+Ctrl+Z                   refaire ce qui a ete annule
+F1                                     liste des raccourcis
 Ctrl+P                                 a propos (version, memoire utilisee)
+Alt ou F10                             barre de menus
 Echap                                  annuler la selection
 
 Les raccourcis sont tous dans la table kmap de KBD.C.
+
+
+Boites de dialogue
+------------------
+Comme dans EDIT : Tab / Maj+Tab passent d'un element a l'autre, Entree
+execute le bouton actif (sinon le bouton par defaut), Echap annule.
+Espace coche une case ou actionne un bouton. Dans un champ, le texte
+propose est selectionne : la frappe le remplace.
+
+Ouvrir : nom du fichier, repertoire affiche, liste des fichiers (en
+colonnes) et liste "Rep./Lecteur" (.., sous-repertoires, lecteurs).
+  - choisir un fichier dans la liste recopie son nom dans le champ ;
+  - Entree sur un repertoire ou un lecteur : on y va ;
+  - un nom avec * ou ? (par exemple *.TXT) devient le filtre ;
+  - un nom de repertoire, ou un chemin qui finit par \ : on y va ;
+  - un lecteur absent ou sans disquette donne une boite d'erreur.
+Enregistrer sous : la meme chose sans la liste des fichiers ; si le
+fichier existe deja, ED demande s'il faut le remplacer.
+Le repertoire courant du DOS n'est jamais change : le repertoire affiche
+est garde d'une boite a l'autre. Les fichiers sont memorises sous leur
+nom complet (C:\TEXTES\LETTRE.TXT).
+
+Chercher : texte (le mot sous le curseur, ou la selection, est propose),
+"Differencier Majuscules/minuscules", "Mot entier". La recherche part du
+curseur et reprend au debut du texte.
+
+Remplacer : texte cherche, texte de remplacement, memes options.
+  - Chercher et verifier : a partir du curseur puis depuis le debut,
+    chaque occurrence est selectionnee et une boite demande Remplacer /
+    Ignorer / Annuler ;
+  - Tout remplacer : dans tout le texte, sans rien demander.
+  La barre d'etat donne le nombre de remplacements. Ctrl+Z annule tous
+  les remplacements d'une meme passe d'un seul coup.
 
 
 Principes
@@ -64,14 +124,17 @@ Principes
   selection (une copie de tout le texte est possible).
 - En cas d'erreur disque (disquette absente...), EDW_BIG repond "Echec" a
   DOS et affiche une erreur au lieu de s'arreter brutalement.
-- Ecran 80x25 texte uniquement (le mode 3 est remis si besoin), aux
-  couleurs d'EDIT : texte gris sur bleu dans un cadre, nom du fichier
-  en negatif en haut, barre de defilement a droite (indicative,
-  selon la position du curseur). Le texte occupe 23 lignes.
-  La ligne du bas (le bord du cadre) sert de ligne de messages :
-  information noir sur cyan, qui disparait au bout de 3 secondes ou a
+- Ecran 80x25 texte uniquement (le mode 3 est remis si besoin), comme
+  EDIT : barre de menus en haut, texte gris sur bleu dans un cadre, nom
+  du fichier en negatif sur le haut du cadre, barre de defilement a
+  droite (indicative, selon la position du curseur), barre d'etat en
+  bas. Le texte occupe 21 lignes.
+  Barre d'etat : a gauche, l'aide ("F1=Aide  ALT=Activer le menu") ou
+  le message en cours ; a droite, INS (insertion) ou RFP (remplacement).
+  Information blanc sur cyan, qui disparait au bout de 3 secondes ou a
   la touche suivante ; avertissement blanc sur rouge, jusqu'a la
-  touche suivante (la touche n'est pas perdue). Pas d'aide permanente.
+  touche suivante (la touche n'est pas perdue). Dans les menus et les
+  boites, la barre d'etat decrit l'element choisi ou les touches.
   Les erreurs bloquantes ouvrent une boite "Erreur" avec OK : echec
   de la sauvegarde automatique (une seule fois, jusqu'au prochain
   succes), texte NON enregistre, fichier charge tronque (memoire
@@ -160,6 +223,9 @@ Limites de cette version
   conserve apres la fermeture, et il est vide quand la memoire manque.
 - Recherche sans distinction de casse pour les lettres ASCII
   seulement (pas pour les lettres accentuees).
+- Pas de souris.
+- Pas d'aide en ligne : F1 affiche seulement la liste des raccourcis.
+- Les listes de la boite Ouvrir montrent environ 220 noms au plus.
 - Un tres long paragraphe (plusieurs Ko d'un seul tenant) ralentit
   un peu les deplacements verticaux, car chaque rangee est recalculee
   depuis le debut du paragraphe.

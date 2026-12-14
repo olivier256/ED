@@ -70,6 +70,7 @@ void scr_flush(void)
         }
 }
 
+/* row = SROWS : curseur cache (hors de l'ecran) */
 void scr_cursor(int row, int col)
 {
     union REGS r;
@@ -117,6 +118,68 @@ void scr_fill(int row, int col, int n, int ch, int attr)
         *d++ = v;
 }
 
+/* Change l'attribut de n cellules sans toucher aux caracteres */
+void scr_attr(int row, int col, int n, int attr)
+{
+    cell_t *d = scr_sh + row * SCOLS + col;
+
+    while (n-- > 0 && col++ < SCOLS) {
+        *d = (cell_t)((*d & 0x00FF) | ((cell_t)attr << 8));
+        d++;
+    }
+}
+
+/* Ombre facon EDIT d'un rectangle : deux colonnes a droite, une rangee
+   en dessous, decalees d'une rangee et de deux colonnes */
+void scr_shadow(int r0, int c0, int h, int w)
+{
+    int r;
+
+    for (r = r0 + 1; r <= r0 + h && r < SROWS; r++)
+        scr_attr(r, c0 + w, 2, A_DSHAD);
+    if (r0 + h < SROWS)
+        scr_attr(r0 + h, c0 + 2, w, A_DSHAD);
+}
+
+/* Rectangle encadre d'un trait simple, interieur vide */
+void scr_box(int r0, int c0, int h, int w, int attr)
+{
+    int r;
+
+    for (r = r0; r < r0 + h; r++)
+        scr_fill(r, c0, w, ' ', attr);
+    scr_fill(r0, c0, w, 0xC4, attr);
+    scr_fill(r0 + h - 1, c0, w, 0xC4, attr);
+    for (r = r0 + 1; r < r0 + h - 1; r++) {
+        scr_fill(r, c0, 1, 0xB3, attr);
+        scr_fill(r, c0 + w - 1, 1, 0xB3, attr);
+    }
+    scr_fill(r0, c0, 1, 0xDA, attr);
+    scr_fill(r0, c0 + w - 1, 1, 0xBF, attr);
+    scr_fill(r0 + h - 1, c0, 1, 0xC0, attr);
+    scr_fill(r0 + h - 1, c0 + w - 1, 1, 0xD9, attr);
+}
+
+/*
+ * Libelle avec lettre d'acces : le caractere qui suit '&' est la
+ * lettre d'acces, dessinee avec l'attribut hot (0 : comme le reste).
+ */
+void scr_hot(int row, int col, char *s, int attr, int hot)
+{
+    cell_t *d = scr_sh + row * SCOLS + col;
+    int a;
+
+    while (*s && col < SCOLS) {
+        a = attr;
+        if (*s == '&' && s[1]) {
+            s++;
+            if (hot) a = hot;
+        }
+        *d++ = (cell_t)((a << 8) | (unsigned char)*s++);
+        col++;
+    }
+}
+
 void scr_done(void)
 {
     union REGS r;
@@ -131,4 +194,3 @@ void scr_done(void)
     r.x.cx = orig_shape;
     int86(0x10, &r, &r);
 }
-

@@ -935,31 +935,33 @@ pos_t buf_rfind(pos_t p, int ch)
     }
 }
 
-static int lower(int c)
-{
-    return (c >= 'A' && c <= 'Z') ? c + 32 : c;
-}
+/* Recherche a partir de from ; exact = 0 : sans distinction de casse
+   (lettres ASCII seulement) */
+static int fold;
+#define cmpc(c) ((fold && (c) >= 'A' && (c) <= 'Z') ? (c) + 32 : (c))
 
-/* Recherche sans distinction de casse (ASCII), a partir de from */
-pos_t buf_search(pos_t from, char *pat, int n)
+pos_t buf_search(pos_t from, char *pat, int n, int exact)
 {
     unsigned o, i;
     unsigned char far *s;
     pos_t start;
-    int b, j, c0;
+    int b, j, c0, c;
 
     if (n <= 0 || from < 0 || from + n > b_total) return NOPOS;
-    c0 = lower((unsigned char)pat[0]);
+    fold = !exact;
+    c0 = cmpc((unsigned char)pat[0]);
     b = locate(from, &o);
     start = from - o;
     for (; b < nblk; start += blen[b], b++, o = 0) {
         s = pg_get(bpage[b]);
         for (i = o; i < blen[b]; i++) {
-            if (lower(s[i]) != c0) continue;
+            c = s[i];
+            if (cmpc(c) != c0) continue;
             if (start + i + n > b_total) return NOPOS;
-            for (j = 1; j < n; j++)
-                if (lower(buf_at(start + i + j)) != lower((unsigned char)pat[j]))
-                    break;
+            for (j = 1; j < n; j++) {
+                c = buf_at(start + i + j);
+                if (cmpc(c) != cmpc((unsigned char)pat[j])) break;
+            }
             if (j == n) return start + i;
             s = pg_get(bpage[b]);       /* buf_at() a pu changer le cadre */
         }

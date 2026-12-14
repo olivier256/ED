@@ -1,0 +1,31 @@
+Version
+=======
+(de la plus r‚cente … la plus ancienne)
+
+418	Annulation a plusieurs niveaux, limitee par la memoire : journal
+	d'annulation et de refaire (BUF.C : jn_push/jn_pop/jn_drop_oldest ;
+	ED.C), plus anciennes modifications oubliees si la memoire manque
+
+417	A propos : mode (EMS ou conventionnelle) et occupation memoire
+
+416	A propos : Ctrl+P au lieu de Ctrl+F1 (non transmis par la VM)
+
+415	ED /? affiche l'usage et la version (ED_VERSION dans ED.H, seul
+	endroit ou le numero est defini) ; Ctrl+F1 : boite "A propos".
+	MAKEFILE : OBJ dans le repertoire OBJ, recompilation partielle,
+	partagee par MAKE.BAT et MAKETEST.BAT
+
+414	SAV : si NOM n'existe pas, pas de bouton "Supprimer la sauvegarde"
+	(seule copie du texte). Quitter/Ctrl+N/Ctrl+O sur texte modifie :
+	boite Enregistrer / Ne pas enregistrer / Annuler (titre cyan)
+
+413	Barre de messages (ligne du bas) et boites de dialogue (DLG.C) :
+	plus de barre d'aide ni d'information permanente ; les erreurs
+	bloquantes et la reprise de NOM.SAV passent par une boite.
+	Ctrl+O : nom, puis choix SAV, puis confirmation, puis chargement
+
+GREEN2	La largeur de coupure n'est d‚finie qu'… un seul endroit (LAYW dans ED.H)
+
+GREEN	On d‚gage le paramŠtre /W pour la largeur des colonnes
+	La saisie clavier se fait part interruption, et plus par poll loop
+EDW_BIG	Version initiale

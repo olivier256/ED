@@ -1,0 +1,7 @@
+OBJ/
+*.OBJ
+*.EXE
+*.BAK
+*.SAV
+*.$$$
+.DS_Store

@@ -1,0 +1,167 @@
+ED - editeur de texte pour MS-DOS, fichiers de plusieurs Mo
+===========================================================
+
+Usage : ED [fichier]
+
+Compilation : MAKE.BAT (Turbo C 2.0, modele small ; MAKE.EXE et MAKEFILE :
+les OBJ vont dans le repertoire OBJ, seul ce qui a change est recompile ;
+pour tout recompiler : del OBJ\*.OBJ), ou ED.PRJ
+dans l'environnement integre (Options > Compiler > Model : Small).
+
+
+Touches
+-------
+Fleches, Debut, Fin, PgPrec, PgSuiv    deplacements (par rangee d'ecran)
+Ctrl+Gauche / Ctrl+Droite              mot precedent / suivant
+Ctrl+Haut / Ctrl+Bas                   paragraphe precedent / suivant
+Ctrl+Debut / Ctrl+Fin                  debut / fin du texte
+Maj + deplacement                      selection
+Ctrl+A                                 tout selectionner
+Ctrl+C / Ctrl+X / Ctrl+V               copier / couper / coller
+Retour arriere / Suppr                 effacer un caractere (ou la selection)
+Ctrl+Retour arriere / Ctrl+Suppr       effacer le mot precedent / suivant
+Inser                                  insertion / remplacement
+Ctrl+F                                 chercher (sans distinction de casse)
+Ctrl+G                                 occurrence suivante
+Ctrl+S                                 enregistrer
+Maj+Ctrl+S                             enregistrer sous
+Ctrl+O                                 ouvrir
+Ctrl+N                                 nouveau
+Ctrl+Q                                 quitter
+Ctrl+Z                                 annuler la derniere modification
+Ctrl+Y ou Maj+Ctrl+Z                   refaire ce qui a ete annule
+Ctrl+P                                 a propos (version, memoire utilisee)
+Echap                                  annuler la selection
+
+Les raccourcis sont tous dans la table kmap de KBD.C.
+
+
+Principes
+---------
+- Le texte est un flux d'octets, un paragraphe se termine par un saut
+  de ligne. Aucune limite de longueur de ligne.
+- Le retour a la ligne n'existe qu'a l'affichage : on coupe apres le
+  dernier espace qui tient dans la largeur. Le fichier n'est jamais
+  modifie par la coupure.
+- Taille : jusqu'a 8 Mo de texte, presse-papiers compris (512 blocs
+  de 16 Ko). Apres beaucoup d'editions, les blocs ne sont plus tous
+  pleins : comptez au moins 4 Mo dans tous les cas.
+- Le texte est une suite de blocs de 16 Ko. Une table en memoire
+  conventionnelle (environ 5 Ko) donne pour chaque bloc sa page, sa
+  longueur et son nombre de sauts de ligne. Une frappe ne deplace
+  des octets que dans un seul bloc ; un bloc plein est coupe en deux,
+  deux voisins qui tiennent dans 16 Ko sont recolles.
+- Emplacement des blocs :
+    EMS  : pages EMS d'un seul handle, agrandi par tranches de 256 Ko
+           selon les besoins (EMS 4.0). Les blocs utiles sont places
+           dans les 4 emplacements du cadre de pages au moment ou on
+           s'en sert. Aucune memoire conventionnelle pour le texte.
+           Le contexte du cadre est sauvegarde au demarrage et
+           restaure a la sortie ; les pages sont toujours liberees.
+    sans EMS : blocs DOS de 16 Ko en memoire conventionnelle (le texte
+           est alors limite par la memoire libre, environ 400 Ko).
+- Le presse-papiers est fait de pages du meme type, a la taille de la
+  selection (une copie de tout le texte est possible).
+- En cas d'erreur disque (disquette absente...), EDW_BIG repond "Echec" a
+  DOS et affiche une erreur au lieu de s'arreter brutalement.
+- Ecran 80x25 texte uniquement (le mode 3 est remis si besoin), aux
+  couleurs d'EDIT : texte gris sur bleu dans un cadre, nom du fichier
+  en negatif en haut, barre de defilement a droite (indicative,
+  selon la position du curseur). Le texte occupe 23 lignes.
+  La ligne du bas (le bord du cadre) sert de ligne de messages :
+  information noir sur cyan, qui disparait au bout de 3 secondes ou a
+  la touche suivante ; avertissement blanc sur rouge, jusqu'a la
+  touche suivante (la touche n'est pas perdue). Pas d'aide permanente.
+  Les erreurs bloquantes ouvrent une boite "Erreur" avec OK : echec
+  de la sauvegarde automatique (une seule fois, jusqu'au prochain
+  succes), texte NON enregistre, fichier charge tronque (memoire
+  pleine ou erreur de lecture : enregistrer sous un autre nom).
+- L'ecran est ecrit directement en memoire video (B800 ou B000), et
+  seules les cellules modifiees sont reecrites. Si des touches
+  attendent, l'affichage est differe : la frappe n'est jamais en
+  retard.
+- Enregistrement en quatre temps :
+    1. ecriture dans NOM.$$$ (sauts de ligne en CR+LF) ;
+    2. relecture de NOM.$$$ et comparaison octet par octet avec le
+       texte en memoire ; au moindre ecart, NOM.$$$ est supprime,
+       l'original n'est pas touche et une boite d'erreur le signale ;
+    3. l'original devient NOM.BAK (l'ancien NOM.BAK est supprime) ;
+    4. NOM.$$$ devient NOM.
+  Le texte existe donc toujours sous un nom, et NOM.BAK garde la
+  version precedente.
+- Sauvegarde automatique : une minute apres la derniere sauvegarde,
+  si le texte a change, EDW_BIG l'enregistre dans NOM.SAV (SANS-NOM.SAV
+  pour un texte sans nom) des que vous marquez une pause de 2 secondes,
+  ou au bout de 2 minutes si vous tapez sans arret. NOM et NOM.BAK ne
+  sont pas touches ; memes precautions (fichier temporaire, relecture).
+  NOM.SAV est supprime apres Ctrl+S, ou si vous quittez en refusant
+  d'enregistrer. S'il existe a l'ouverture, c'est qu'une session a ete
+  interrompue : une boite propose Recuperer (defaut), Supprimer la
+  sauvegarde (absent si NOM n'existe pas : c'est la seule copie), ou Quitter ED (Annuler en cours de session : on reste sur
+  le fichier courant). Entree valide, Tab/fleches changent de bouton,
+  R/S/Q/A valident directement, Echap = 3e action. Ctrl+O : nom, choix
+  SAV, confirmation d'abandon, puis chargement. Quand le texte est
+  modifie, quitter, Ctrl+N et Ctrl+O ouvrent la boite Enregistrer / Ne pas
+  enregistrer / Annuler. Un fichier nomme *.SAV n'est jamais ecrase ni supprime par la sauvegarde automatique.
+  La sauvegarde automatique est silencieuse.
+  L'horloge utilisee est celle du BIOS. Pendant l'attente du clavier,
+  EDW_BIG ne scrute pas : il suspend le processeur (HLT) jusqu'a la
+  prochaine interruption, touche ou top d'horloge (18,2 par seconde).
+  Dans une VM (UTM, QEMU), l'hote ne consomme alors presque rien.
+  Dans une session DOS de Windows 3.x, il rend la main par INT 2Fh 1680h.
+- Annuler / refaire : autant de niveaux que la memoire le permet.
+  Ctrl+Z annule la derniere modification, puis la precedente, etc.
+  Ctrl+Y (ou Maj+Ctrl+Z) refait. Une nouvelle modification apres un
+  Ctrl+Z efface ce qui restait a refaire.
+  Les frappes successives forment une seule modification : une suite
+  de caracteres tapes (y compris les Retour arriere qui corrigent ce
+  qui vient d'etre tape), une suite de Retour arriere ou une suite de
+  Suppr. Un deplacement, un collage, une suppression de selection ou
+  de mot terminent le groupe. Apres Ctrl+Z, le texte retabli est
+  selectionne.
+  L'historique est un journal en pages, comme le presse-papiers (EMS si
+  possible) : pour chaque modification, la position, le texte supprime
+  et le texte insere (24 octets de gestion en plus). Il partage la
+  memoire avec le texte : quand elle manque, ED oublie d'abord ce qui
+  restait a refaire, puis les plus anciennes modifications ; le texte
+  a toujours la priorite. Si une modification ne peut pas etre gardee,
+  tout l'historique est abandonne (Ctrl+Z repond "Annulation
+  impossible : memoire insuffisante"), car il ne correspondrait plus
+  au texte. L'historique n'est pas ecrit sur disque.
+  Ouvrir ou creer un document oublie l'annulation ; enregistrer non.
+
+
+Banc d'essai
+------------
+MAKETEST.BAT construit TESTBIG.EXE avec les vrais modules BUF.C, LAY.C
+et FIO.C. Il enchaine :
+  - des cycles d'editions aleatoires (insertions, suppressions,
+    copier, coller) comparees a une copie de reference (jusqu'a
+    192 Ko, une douzaine de blocs), avec controle interne de la table
+    des blocs, puis enregistrement, relecture brute du fichier,
+    controle de NOM.BAK, sauvegarde automatique (NOM.SAV juste, NOM et
+    NOM.BAK intacts), rechargement et comparaison ;
+  - au 1er cycle puis tous les 100 cycles (avec l'EMS) : un gros
+    fichier genere, charge, copie en entier et colle au tiers, la
+    copie retiree, enregistre et relu.
+
+    TESTBIG [cycles] [repertoire] [graine] [Ko du gros fichier]
+    TESTBIG 2000 D:\ 0 1024     (graine 0 = tiree de l'heure)
+
+Prevoir sur le disque environ 3 fois la taille du gros fichier, qui
+ne doit pas depasser 3 Mo. En cas d'erreur, TESTBIG affiche ou et quoi,
+la graine, laisse les fichiers sur place et rend ERRORLEVEL 1. Il
+libere l'EMS dans tous les cas, meme apres Ctrl+C.
+
+
+Limites de cette version
+------------------------
+- L'historique d'annulation vit en memoire, comme le texte : il n'est pas
+  conserve apres la fermeture, et il est vide quand la memoire manque.
+- Recherche sans distinction de casse pour les lettres ASCII
+  seulement (pas pour les lettres accentuees).
+- Un tres long paragraphe (plusieurs Ko d'un seul tenant) ralentit
+  un peu les deplacements verticaux, car chaque rangee est recalculee
+  depuis le debut du paragraphe.
+- La recherche (Ctrl+F) lit le texte jusqu'a trouver : sur plusieurs
+  Mo, elle prend un temps proportionnel a la distance parcourue.

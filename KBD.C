@@ -114,17 +114,25 @@ void kbd_idle(void)
  * l'etat des touches de controle (0040:0017, bit 3 = Alt) pendant
  * l'attente. Alt seul arme ; Ctrl ou Maj en meme temps desarment ; une
  * touche lue (Alt+lettre) desarme aussi.
+ *
+ * Apres Alt+lettre, Alt est souvent encore enfonce quand le menu
+ * s'ouvre : ce n'est pas un nouvel appui, et le relacher ne doit pas
+ * refermer le menu. alt_held le note ; il faut d'abord relacher Alt
+ * pour qu'un nouvel appui puisse armer.
  */
 static int alt_arm = 0;
+static int alt_held = 0;            /* Alt deja enfonce lors de la derniere touche lue */
 
 int kbd_alttap(void)
 {
     int f = *(unsigned char far *)MK_FP(0x40, 0x17) & 0x0F;
 
     if (f & 0x08) {                     /* Alt enfonce */
-        alt_arm = (f == 0x08) && (alt_arm || !kbd_pending());
+        if (!alt_held)
+            alt_arm = (f == 0x08) && (alt_arm || !kbd_pending());
         return 0;
     }
+    alt_held = 0;                       /* Alt relache */
     if (alt_arm && !kbd_pending()) {
         alt_arm = 0;
         return 1;
@@ -150,6 +158,7 @@ int kbd_get(int *shift)
     int asc, scan;
 
     alt_arm = 0;
+    alt_held = (*(unsigned char far *)MK_FP(0x40, 0x17) & 0x08) != 0;
     r.h.ah = kbd_enh ? 0x10 : 0x00;
     int86(0x16, &r, &r);
     asc = r.h.al;

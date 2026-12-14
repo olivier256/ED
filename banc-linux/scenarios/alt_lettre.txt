@@ -1,0 +1,15 @@
+altdown
+touche ALT+F
+snap 01_altF_tenu
+altup
+snap 02_alt_relache
+touche DOWN
+snap 03_fleche
+texte "o"
+snap 04_ouvrir
+touche ESC
+alt
+snap 05_alt_seul
+alt
+snap 06_alt_referme
+touche CTRL+Q

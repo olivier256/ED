@@ -2,6 +2,9 @@ Version
 =======
 (de la plus r‚cente … la plus ancienne)
 
+5.0.1	Alt+lettre : le menu ouvert ne se referme plus quand on relache Alt
+	(KBD.C : un Alt encore enfonce lors de la touche lue n'arme pas l'Alt seul)
+
 5.0.0	Apparence et ergonomie d'EDIT (MS-DOS 6.22) : barre de menus
 	(MNU.C : Fichier, Edition, Recherche, Aide ; Alt seul ou F10, Alt+lettre),
 	boites de dialogue a elements (DLG.C : champs, cases, listes, boutons),

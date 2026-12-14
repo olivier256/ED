@@ -8,7 +8,7 @@
  */
 
 /* Numero de version : defini ici, et nulle part ailleurs */
-#define ED_VERSION "5.0.0"
+#define ED_VERSION "5.0.1"
 
 #ifndef EDW_H
 #define EDW_H

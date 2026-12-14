@@ -193,6 +193,8 @@ void host_idle(void)
         if (!*p || *p == '#') continue;
         if (!strncmp(p, "snap ", 5)) { snap(p + 5); continue; }
         if (!strcmp(p, "alt")) { bios[0x17] |= 0x08; alt_phase = 1; return; }
+        if (!strcmp(p, "altdown")) { bios[0x17] |= 0x08; return; }
+        if (!strcmp(p, "altup")) { bios[0x17] &= ~0x08; return; }
         if (!strncmp(p, "texte ", 6)) {
             p = strchr(p, '"') + 1;
             e = strrchr(p, '"');

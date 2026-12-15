@@ -148,6 +148,6 @@ Les sources sont en CRLF et en page de codes 850, comme sous DOS.
 
 ## Versions
 
-Voir [VERSION.TXT](VERSION.TXT). La branche `main` contient la 4.18
-(étiquette `v4.18`) ; la 5.0.0, avec l'interface façon EDIT, est sur la
-branche `v5-ihm-edit`.
+Voir [VERSION.TXT](VERSION.TXT). La branche `main` contient la version
+courante ; la 4.18, d'avant l'interface façon EDIT, est gardée sous
+l'étiquette `v4.18`.

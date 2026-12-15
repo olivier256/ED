@@ -196,7 +196,7 @@ Principes
 
 Banc d'essai
 ------------
-MAKETEST.BAT construit TESTBIG.EXE avec les vrais modules BUF.C, LAY.C
+MAKETEST.BAT construit TEST.EXE avec les vrais modules BUF.C, LAY.C
 et FIO.C. Il enchaine :
   - des cycles d'editions aleatoires (insertions, suppressions,
     copier, coller) comparees a une copie de reference (jusqu'a
@@ -208,11 +208,14 @@ et FIO.C. Il enchaine :
     fichier genere, charge, copie en entier et colle au tiers, la
     copie retiree, enregistre et relu.
 
-    TESTBIG [cycles] [repertoire] [graine] [Ko du gros fichier]
-    TESTBIG 2000 D:\ 0 1024     (graine 0 = tiree de l'heure)
+    TEST [cycles] [repertoire] [graine] [Ko du gros fichier]
+    TEST 2000 D:\ 0 1024     (graine 0 = tiree de l'heure)
 
 Prevoir sur le disque environ 3 fois la taille du gros fichier, qui
-ne doit pas depasser 3 Mo. En cas d'erreur, TESTBIG affiche ou et quoi,
+ne doit pas depasser 3 Mo, et nettement plus en EMS : 4 Mo libres ne
+suffisent pas pour un gros fichier de 1 Mo, 8 Mo conviennent (2000
+cycles sans erreur avec 8 Mo d'EMS et un disque virtuel RAMDRIVE de
+4 Mo, 1 h 20 environ). En cas d'erreur, TEST affiche ou et quoi,
 la graine, laisse les fichiers sur place et rend ERRORLEVEL 1. Il
 libere l'EMS dans tous les cas, meme apres Ctrl+C.
 

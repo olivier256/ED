@@ -8,7 +8,7 @@
  */
 
 /* Numero de version : defini ici, et nulle part ailleurs */
-#define ED_VERSION "5.0.1"
+#define ED_VERSION "5.0.2"
 
 #ifndef EDW_H
 #define EDW_H
@@ -158,6 +158,7 @@ int  kbd_pending(void);
 int  kbd_get(int *shift);
 int  key_cmd(int code);
 int  kbd_alttap(void);
+int  kbd_altdown(void);
 int  kbd_wait(void);
 
 /* ------------------------------------------------------------ DLG.C */

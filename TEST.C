@@ -23,8 +23,8 @@
  *    Le disque doit pouvoir contenir environ 3 fois cette taille,
  *    et le texte ne peut pas depasser 8 Mo (copie comprise) : 3 Mo au plus.
  *
- * Usage   : TESTBIG [cycles] [repertoire] [graine] [Ko du gros fichier]
- * Exemple : TESTBIG 2000 D:\ 0 1024        (graine 0 = tiree de l'heure)
+ * Usage   : TEST [cycles] [repertoire] [graine] [Ko du gros fichier]
+ * Exemple : TEST 2000 D:\ 0 1024        (graine 0 = tiree de l'heure)
  *
  * En cas d'echec : message, graine (pour rejouer), fichiers laisses sur
  * place, ERRORLEVEL 1. L'EMS est liberee dans tous les cas.
@@ -105,7 +105,7 @@ static void fail(char *what, long a, long b)
 {
     printf("\n\nECHEC au cycle %lu, operation %lu : %s (%ld, %ld)\n",
            cycle, op, what, a, b);
-    printf("Graine : %lu   (rejouer : TESTBIG <cycles> <repertoire> %lu)\n",
+    printf("Graine : %lu   (rejouer : TEST <cycles> <repertoire> %lu)\n",
            seed0, seed0);
     printf("Fichiers laisses pour examen : %s, %s, %s\n", fname, bname, gname);
     cleanup();

@@ -96,7 +96,9 @@ TEST 2000 D:\ 0 1024
 Paramètres : nombre de cycles, répertoire de travail, graine (0 = tirée de
 l'heure), taille du gros fichier en Ko. Prévoyez environ trois fois cette
 taille sur le disque, et nettement plus en EMS : 4 Mo libres ne suffisent
-pas pour un fichier de 1 Mo, 8 Mo conviennent.
+pas pour un fichier de 1 Mo, 8 Mo conviennent. La 5.0 a passé
+`TEST 2000 E:\ 0 1024` sans erreur (8 Mo d'EMS, disque virtuel RAMDRIVE
+de 4 Mo, 1 h 20 environ).
 
 ## Banc d'essai Linux
 

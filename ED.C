@@ -46,6 +46,7 @@ static int as_failed = 0;       /* sauvegarde auto en echec, boite deja montree 
 static char findstr[64];       /* texte cherche */
 static char repstr[64];         /* texte de remplacement */
 static int f_case = 0, f_word = 0;  /* differencier la casse, mot entier */
+static int bar_hot = 0;         /* Alt enfonce : lettres d'acces des menus allumees */
 static pos_t rs[4 * SROWS + 1];
 
 /*
@@ -678,7 +679,7 @@ static void compose(void)
     }
 #endif
     if (crow < 0) { crow = 0; ccol = 0; }
-    mnu_bar(-1, 0);
+    mnu_bar(-1, bar_hot);
     draw_frame();
     draw_title();
     draw_scroll();
@@ -1511,6 +1512,10 @@ int main(int argc, char *argv[])
                     k = K_ALTTAP;
                     break;
                 }
+                if (kbd_altdown() != bar_hot) { /* Alt enfonce ou relache : */
+                    bar_hot = kbd_altdown();    /* les lettres d'acces */
+                    render();                   /* s'allument ou s'eteignent */
+                }
                 if (autosave_due(1)) {
                     autosave();
                     render();
@@ -1522,6 +1527,7 @@ int main(int argc, char *argv[])
                 kbd_idle();
             }
         }
+        bar_hot = 0;
         if (k) shift = 0;
         else k = kbd_get(&shift);
         lastkey = kbd_ticks();

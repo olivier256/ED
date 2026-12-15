@@ -2,6 +2,9 @@ Version
 =======
 (de la plus r‚cente … la plus ancienne)
 
+5.0.2	Alt enfonce allume tout de suite les lettres d'acces de la barre de
+	menus, comme dans EDIT (avant, il fallait relacher Alt)
+
 5.0.1	Alt+lettre : le menu ouvert ne se referme plus quand on relache Alt
 	(KBD.C : un Alt encore enfonce lors de la touche lue n'arme pas l'Alt seul)
 

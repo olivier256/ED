@@ -1,0 +1,12 @@
+altdown
+snap 01_alt_tenu
+altup
+snap 02_alt_relache
+touche ESC
+snap 03_esc
+altdown
+touche ALT+E
+altup
+snap 04_altE
+touche ESC
+touche CTRL+Q

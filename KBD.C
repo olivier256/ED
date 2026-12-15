@@ -141,6 +141,14 @@ int kbd_alttap(void)
     return 0;
 }
 
+/* Alt est-il enfonce seul (et arme) ? La barre de menus montre alors
+   ses lettres d'acces, avant meme qu'on relache Alt. A appeler apres
+   kbd_alttap(), qui met cet etat a jour. */
+int kbd_altdown(void)
+{
+    return alt_arm;
+}
+
 /* Attend une touche (rend 0 : kbd_get la lira) ou Alt seul (K_ALTTAP) */
 int kbd_wait(void)
 {

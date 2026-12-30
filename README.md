@@ -1,7 +1,7 @@
 # ED — éditeur de texte pour MS-DOS
 
 ED est un éditeur de texte pour MS-DOS réel (16 bits), écrit en C pour
-**Turbo C 2.0**. Il sait ouvrir des fichiers de **plusieurs mégaoctets**
+**Microsoft C 6.0**. Il sait ouvrir des fichiers de **plusieurs mégaoctets**
 et coupe les lignes trop longues à l'affichage.
 
 Depuis la version 5, il reprend **l'apparence et l'ergonomie d'EDIT**
@@ -74,16 +74,20 @@ est dans [LISEZMOI.TXT](LISEZMOI.TXT).
 
 ## Compilation
 
-Turbo C 2.0, modèle small :
+Microsoft C 6.0, modèle medium :
 
 ```
 MAKE.BAT
 ```
 
-`MAKE.BAT` utilise `MAKE.EXE` et le `MAKEFILE`. Les `.OBJ` vont dans le
-répertoire `OBJ`, et seul ce qui a changé est recompilé ; pour tout
-recompiler : `del OBJ\*.OBJ`. On peut aussi ouvrir `ED.PRJ` dans
-l'environnement intégré (Options > Compiler > Model : Small).
+`MAKE.BAT` lance `nmk` avec le `MAKEFILE` (édition de liens par `ED.LNK`).
+Les `.OBJ` vont dans le répertoire `OBJ`, et seul ce qui a changé est
+recompilé ; pour tout recompiler : `MAKE /a`. `PATH` doit contenir
+`C600\BIN` et `C600\BINB`, et `INCLUDE` et `LIB` les répertoires de C600.
+
+Jusqu'à la 5.1.0, ED se compilait avec Turbo C 2.0 (modèle small) ;
+`MSC.C` et `MSC.H` refont avec Microsoft C les fonctions de Turbo C
+qu'ED utilise.
 
 ## Banc d'essai du moteur
 
@@ -108,7 +112,7 @@ de 4 Mo, 1 h 20 environ).
 
 Le répertoire [`banc-linux/`](banc-linux/) compile **les vrais sources
 d'ED** sous Linux avec gcc. Des bouchons simulent le BIOS, le DOS et les
-fonctions propres à Turbo C ; le clavier est piloté par un scénario de
+fonctions de la bibliothèque C du DOS ; le clavier est piloté par un scénario de
 touches et l'écran est enregistré en image PNG. Il sert à vérifier
 l'affichage et le comportement sans passer par la VM. Les captures de
 cette page viennent de là.
@@ -136,7 +140,8 @@ correspond à `DISQUE/C/WORK`).
 | `MNU.C` | Barre de menus et menus déroulants |
 | `DLG.C` | Boîtes de dialogue : messages, champs, cases, listes, boutons |
 | `FDL.C` | Boîtes Ouvrir et Enregistrer sous |
-| `FIO.C` | Chargement, enregistrement vérifié, sauvegarde automatique |
+| `FIO.C` | Chargement, enregistrement vérifié, sauvegarde automatique, `ED.CFG` |
+| `MSC.C` | Fonctions de Turbo C refaites avec Microsoft C |
 | `TEST.C` | Banc d'essai du moteur |
 
 Les sources sont en CRLF et en page de codes 850, comme sous DOS.

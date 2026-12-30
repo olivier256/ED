@@ -30,9 +30,6 @@
  */
 
 #include <dos.h>
-#ifdef __TURBOC__
-#include <mem.h>
-#endif
 #include "ed.h"
 
 #define BLKSZ   16384u              /* taille d'un bloc = une page EMS */
@@ -73,11 +70,7 @@ static unsigned char bounce[512];
 /* Copie sans chevauchement */
 static void fmove(unsigned char far *d, unsigned char far *s, unsigned n)
 {
-#ifdef __TURBOC__
-    movedata(FP_SEG(s), FP_OFF(s), FP_SEG(d), FP_OFF(d), n);
-#else
-    while (n--) *d++ = *s++;
-#endif
+    _fmemcpy(d, s, n);
 }
 
 /* Decalage vers le haut dans un meme bloc (d > s), par la fin */

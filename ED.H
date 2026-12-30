@@ -1,19 +1,21 @@
 /*
  * ED.H - Declarations communes de l'editeur ED
  *
- * Cible : MS-DOS reel 16 bits, Borland Turbo C 2.0, modele small.
+ * Cible : MS-DOS reel 16 bits, Microsoft C 6.0, modele medium (depuis la
+ * 5.2.0 ; Turbo C 2.0 et modele small avant).
  * Le texte, de taille quelconque, est decoupe en blocs de 16 Ko :
  * pages EMS si possible, sinon blocs DOS en memoire conventionnelle.
  * Une position est un entier 32 bits.
  */
 
 /* Numero de version : defini ici, et nulle part ailleurs */
-#define ED_VERSION "5.1.0"
+#define ED_VERSION "5.2.0"
 
 #ifndef EDW_H
 #define EDW_H
 
 #include <dos.h>
+#include "msc.h"
 
 typedef unsigned short cell_t;      /* caractere + attribut video */
 typedef long pos_t;                 /* position dans le texte */

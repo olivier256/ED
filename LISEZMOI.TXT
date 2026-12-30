@@ -7,10 +7,12 @@ barre de menus, boites de dialogue, barre d'etat. Le moteur (blocs de
 
 Usage : ED [fichier]
 
-Compilation : MAKE.BAT (Turbo C 2.0, modele small ; MAKE.EXE et MAKEFILE :
+Compilation : MAKE.BAT (Microsoft C 6.0, modele medium ; NMK et MAKEFILE :
 les OBJ vont dans le repertoire OBJ, seul ce qui a change est recompile ;
-pour tout recompiler : del OBJ\*.OBJ), ou ED.PRJ
-dans l'environnement integre (Options > Compiler > Model : Small).
+pour tout recompiler : MAKE /a). PATH doit contenir C600\BIN et C600\BINB,
+INCLUDE et LIB les repertoires INCLUDE et LIB de C600. Jusqu'a la 5.1.0, ED
+se compilait avec Turbo C 2.0 (modele small) ; MSC.C et MSC.H refont avec
+Microsoft C les fonctions de Turbo C qu'ED utilise.
 
 
 Menus

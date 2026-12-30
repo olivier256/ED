@@ -10,6 +10,7 @@
 
 #include <io.h>
 #include <fcntl.h>
+#include <sys/types.h>
 #include <sys/stat.h>
 #include <stdio.h>
 #include <string.h>
@@ -326,7 +327,8 @@ static int cfg_read(void)
 /* Meme nom, sans tenir compte de la casse ? */
 static int cfg_same(char *p, char *q)
 {
-    while (*p && toupper(*p) == toupper(*q)) p++, q++;
+    while (*p && toupper((unsigned char)*p) == toupper((unsigned char)*q))
+        p++, q++;
     return !*p && !*q;
 }
 

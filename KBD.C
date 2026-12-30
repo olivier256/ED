@@ -57,9 +57,9 @@ unsigned long kbd_ticks(void)
  * l'instruction suivante. Sinon on dormirait jusqu'au top d'horloge
  * suivant (55 ms) avec une touche en attente.
  *
- * Turbo C 2.0 n'a pas d'assembleur en ligne sans TASM : le code est
- * une petite routine en octets, appelee en far dans le segment de
- * donnees (mode reel : pas de protection en execution).
+ * Le code est une petite routine en octets (ED a d'abord ete ecrit avec
+ * Turbo C 2.0, sans assembleur en ligne), appelee en far dans le segment
+ * de donnees (mode reel : pas de protection en execution).
  *
  * Sous Windows 386 enhanced (session DOS), on utilise d'abord
  * INT 2Fh 1680h, qui rend la main aux autres taches. Sous EMM386
@@ -104,7 +104,7 @@ void kbd_idle(void)
         if (r.h.al == 0x00)
             return;
     }
-    halt = (void (far *)(void))MK_FP(_DS, (unsigned)hlt_code);
+    halt = (void (far *)(void))(unsigned char far *)hlt_code;
     halt();
 }
 

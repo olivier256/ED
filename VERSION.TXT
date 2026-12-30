@@ -2,6 +2,13 @@ Version
 =======
 (de la plus r‚cente … la plus ancienne)
 
+5.2.0	ED se compile avec Microsoft C 6.0 (CL, LINK, NMAKE), modele medium,
+	au lieu de Turbo C 2.0 (modele small) : MAKE.BAT lance nmk (MAKEFILE,
+	ED.LNK) ; ED.PRJ disparait. MSC.C et MSC.H refont les fonctions de
+	Turbo C dont ED se sert (allocmem, findfirst, getdisk, getcurdir,
+	harderr, ctrlbrk...), comme dans CODE. Pile reglee par LINK
+	(/STACK:4096). Rien ne change a l'utilisation
+
 5.1.0	Zoom, repris de CODE : 25, 28, 30, 34 ou 50 lignes a l'ecran (carte
 	VGA). Menu Affichage (Alt+H) : Zoom arriere Ctrl+-, Zoom avant
 	Maj+Ctrl+- (aussi Ctrl+- et Ctrl++ du pave numerique). Le choix est

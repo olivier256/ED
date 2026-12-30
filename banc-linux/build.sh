@@ -1,6 +1,7 @@
 #!/bin/sh
 # Banc d'essai Linux d'ED : compile les vrais sources (repertoire parent)
-# avec des bouchons pour le BIOS, le DOS et Turbo C (stub/, host.c).
+# avec des bouchons pour le BIOS, le DOS et la bibliotheque C du DOS
+# (stub/, host.c ; MSC.H et MSC.C sont remplaces).
 #   ./build.sh                        construit ./edhost
 #   ./edhost DISQUE SCENARIO CAPTURES [fichier]
 #       DISQUE   : repertoire contenant C/, D/... (C:\WORK = DISQUE/C/WORK)
@@ -14,6 +15,8 @@ for f in ../*.C ../*.H; do
     b=$(basename "$f" | tr A-Z a-z)
     tr -d '\r\032' < "$f" > "src/$b"
 done
+cp stub/msc_host.h src/msc.h            # MSC.H, MSC.C : simules par host.c
+rm -f src/msc.c
 python3 - <<'PY'
 s=open('src/kbd.c').read()
 i=s.index('void kbd_idle(void)\n{')

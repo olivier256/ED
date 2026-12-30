@@ -1,46 +1,68 @@
-# Compilation de ED et TEST (Turbo C 2.0, modele small), avec MAKE.EXE.
-# Les OBJ sont dans le repertoire OBJ ; seul ce qui a change est recompile.
+# Compilation de ED et TEST : Microsoft C 6.0 (CL, LINK), modele medium.
+# Taper NMK plutot que NMAKE si la memoire manque :
+#   nmk            ED.EXE
+#   nmk TEST.EXE   le banc d'essai
+#   nmk clean      efface les OBJ (tout sera recompile)
+#
+# PATH doit contenir C600\BIN et C600\BINB ; INCLUDE et LIB, C600\INCLUDE et
+# C600\LIB. Les OBJ sont dans le repertoire OBJ ; seul ce qui a change est
+# recompile.
+#
+# /AM : modele medium (code en plusieurs segments, 64 Ko de donnees et de
+#       pile) ; le gestionnaire d'erreurs critiques de _harderr doit etre
+#       une fonction far
+# /Gs : pas de controle de la pile ; les gestionnaires de Ctrl+C et des
+#       erreurs critiques peuvent tourner sur la pile du DOS
+# /Os : code court. /FPi87 : bibliotheques installees (aucun calcul flottant)
+# /STACK:4096 : boites de dialogue imbriquees
 
-# Edition de liens : seulement -ms -f-, pour que la ligne de commande
-# reste sous les 127 caracteres du DOS.
+CFLAGS = /nologo /c /AM /Gs /Os /W3 /FPi87
+LFLAGS = /NOLOGO /NOI /STACK:4096
 
-OPT = -ms -G -O -Z -d -f-
-LOPT = -ms -f-
-CC = tcc -c $(OPT) -nOBJ
+OBJ1 = OBJ\ED.OBJ OBJ\BUF.OBJ OBJ\LAY.OBJ OBJ\SCR.OBJ OBJ\KBD.OBJ
+OBJ2 = OBJ\FIO.OBJ OBJ\DLG.OBJ OBJ\MNU.OBJ OBJ\FDL.OBJ OBJ\MSC.OBJ
 
-ED.EXE: OBJ\ED.OBJ OBJ\BUF.OBJ OBJ\LAY.OBJ OBJ\SCR.OBJ OBJ\KBD.OBJ OBJ\FIO.OBJ OBJ\DLG.OBJ OBJ\MNU.OBJ OBJ\FDL.OBJ
-	tcc $(LOPT) -eED OBJ\ED.OBJ OBJ\BUF.OBJ OBJ\LAY.OBJ OBJ\SCR.OBJ OBJ\KBD.OBJ OBJ\FIO.OBJ OBJ\DLG.OBJ OBJ\MNU.OBJ OBJ\FDL.OBJ
+ED.EXE: OBJ $(OBJ1) $(OBJ2) ED.LNK
+	link $(LFLAGS) @ED.LNK
 
-TEST.EXE: OBJ\TEST.OBJ OBJ\BUF.OBJ OBJ\LAY.OBJ OBJ\FIO.OBJ
-	tcc $(LOPT) -eTEST OBJ\TEST.OBJ OBJ\BUF.OBJ OBJ\LAY.OBJ OBJ\FIO.OBJ
+TEST.EXE: OBJ OBJ\TEST.OBJ OBJ\BUF.OBJ OBJ\LAY.OBJ OBJ\FIO.OBJ OBJ\MSC.OBJ
+	link $(LFLAGS) OBJ\TEST OBJ\BUF OBJ\LAY OBJ\FIO OBJ\MSC, TEST.EXE, NUL, , NUL
 
-OBJ\ED.OBJ: ED.C ED.H
-	$(CC) ED.C
+OBJ:
+	md OBJ
 
-OBJ\BUF.OBJ: BUF.C ED.H
-	$(CC) BUF.C
+clean:
+	del OBJ\*.OBJ
 
-OBJ\LAY.OBJ: LAY.C ED.H
-	$(CC) LAY.C
+OBJ\ED.OBJ: ED.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ ED.C
 
-OBJ\SCR.OBJ: SCR.C ED.H
-	$(CC) SCR.C
+OBJ\BUF.OBJ: BUF.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ BUF.C
 
-OBJ\KBD.OBJ: KBD.C ED.H
-	$(CC) KBD.C
+OBJ\LAY.OBJ: LAY.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ LAY.C
 
-OBJ\FIO.OBJ: FIO.C ED.H
-	$(CC) FIO.C
+OBJ\SCR.OBJ: SCR.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ SCR.C
 
-OBJ\DLG.OBJ: DLG.C ED.H
-	$(CC) DLG.C
+OBJ\KBD.OBJ: KBD.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ KBD.C
 
-OBJ\MNU.OBJ: MNU.C ED.H
-	$(CC) MNU.C
+OBJ\FIO.OBJ: FIO.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ FIO.C
 
-OBJ\FDL.OBJ: FDL.C ED.H
-	$(CC) FDL.C
+OBJ\DLG.OBJ: DLG.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ DLG.C
 
-OBJ\TEST.OBJ: TEST.C ED.H
-	$(CC) TEST.C
+OBJ\MNU.OBJ: MNU.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ MNU.C
 
+OBJ\FDL.OBJ: FDL.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ FDL.C
+
+OBJ\MSC.OBJ: MSC.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ MSC.C
+
+OBJ\TEST.OBJ: TEST.C ED.H MSC.H
+	cl $(CFLAGS) /Fo$@ TEST.C

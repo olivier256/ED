@@ -6,7 +6,7 @@
  *           8Mo en m‚moire pagin‚e (HIMEM.SYS /NUMHANDLES=128)
  *           Prevoir environ trois fois la taille du texte en m‚moire
  *
- * Compilation (Turbo C 2.0, modele small) : voir MAKE.BAT
+ * Compilation (Microsoft C 6.0, modele medium) : voir MAKE.BAT
  * Usage : ED [fichier]
  *
  * Boucle principale : on lit une touche, on l'execute, et on ne
@@ -20,8 +20,8 @@
 #include <string.h>
 #include "ed.h"
 
-unsigned _heaplen = 1024;       /* tas proche : presque inutilise */
-unsigned _stklen = 4096;      /* boites de dialogue imbriquees */
+/* Pile : 4 Ko (LINK /STACK:4096, dans le MAKEFILE), pour les boites de
+   dialogue imbriquees */
 
 static pos_t cur = 0;           /* position du curseur */
 static pos_t anchor = NOPOS;    /* autre bout de la selection */
@@ -770,7 +770,7 @@ static void about_box(void)
     buf_mem(&kc, &kh);
     strcpy(t, "ED version " ED_VERSION "\n\n"
               "Editeur de texte pour MS-DOS, facon EDIT\n"
-              "Turbo C 2.0, modele small\n\n"
+              "Microsoft C 6.0, modele medium\n\n"
               "Texte en memoire ");
     strcat(t, buf_where[0] == 'E' ? "paginee (EMS)" : "conventionnelle");
     strcat(t, "\nMemoire utilisee : ");

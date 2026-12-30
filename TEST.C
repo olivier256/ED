@@ -3,7 +3,7 @@
  *          de preference sur un disque virtuel en memoire.
  *
  * Il utilise les vrais modules BUF.C, LAY.C et FIO.C (vraie EMS, vrai
- * Turbo C, vrais appels DOS). Deux sortes d'essais :
+ * Microsoft C, vrais appels DOS). Deux sortes d'essais :
  *
  * A. Cycles d'edition (a chaque cycle) :
  *    1. editions aleatoires (insertions, suppressions, copier, coller)
@@ -37,13 +37,11 @@
 #include <dos.h>
 #include <io.h>
 #include <fcntl.h>
+#include <sys/types.h>
 #include <sys/stat.h>
-#ifdef __TURBOC__
-#include <mem.h>
-#endif
 #include "ed.h"
 
-unsigned _stklen = 4096;
+/* Pile : 4 Ko (LINK /STACK:4096) */
 
 #define REFMAXP 12288u                  /* 192 Ko au plus par reference */
 
@@ -74,11 +72,7 @@ static unsigned rnd(unsigned n)
 
 static void fmv(unsigned char far *d, unsigned char far *s, unsigned n)
 {
-#ifdef __TURBOC__
-    movedata(FP_SEG(s), FP_OFF(s), FP_SEG(d), FP_OFF(d), n);
-#else
-    while (n--) *d++ = *s++;
-#endif
+    _fmemcpy(d, s, n);
 }
 
 /* Copie entre deux grands blocs DOS distincts */

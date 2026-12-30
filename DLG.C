@@ -24,8 +24,9 @@
  *   Tab / Maj+Tab : element suivant / precedent. Entree : bouton
  *   actif, sinon bouton par defaut. Echap : bouton Annuler.
  *   Sur un bouton ou une case, les fleches passent a l'element voisin,
- *   Espace actionne. Les boutons sont places automatiquement sur la
- *   rangee qui suit le trait (d->sep), a intervalles reguliers.
+ *   Espace actionne ; sur une liste, Espace vaut Entree. Les boutons
+ *   sont places automatiquement sur la rangee qui suit le trait
+ *   (d->sep), a intervalles reguliers.
  *   Un hook optionnel est appele quand on valide (DE_ENTER) et quand
  *   l'element choisi d'une liste change (DE_MOVE).
  *
@@ -494,6 +495,8 @@ int dlg_run(struct dlg *d)
 
         if (k == K_ESC)
             return d->cancel;
+        if (k == ' ' && c->type == DC_LIST && !c->ro)
+            k = K_ENTER;                /* Espace sur une liste : comme Entree */
         if (k == K_TAB) { next_focus(d, 1); continue; }
         if (k == K_STAB) { next_focus(d, -1); continue; }
         if (k == K_ENTER) {

@@ -333,6 +333,10 @@ static int hook(struct dlg *d, int ev, int i)
         return 0;
     }
     /* DE_ENTER */
+    if (i == I_FILES) {                 /* le fichier choisi, meme si l'on n'a */
+        if (!nfiles) return 0;          /* pas bouge (premier ou seul fichier) */
+        dlg_fset(d->c + I_NAME, files[d->c[I_FILES].val]);
+    }
     if (i == I_DIRS) {
         if (!ndirs) return 0;
         s = dirs[d->c[I_DIRS].val];

@@ -7,7 +7,9 @@ Version
 	ED.LNK) ; ED.PRJ disparait. MSC.C et MSC.H refont les fonctions de
 	Turbo C dont ED se sert (allocmem, findfirst, getdisk, getcurdir,
 	harderr, ctrlbrk...), comme dans CODE. Pile reglee par LINK
-	(/STACK:4096). Rien ne change a l'utilisation
+	(/STACK:4096). Boite Ouvrir : Entree ou Espace sur le premier fichier
+	de la liste (ou le seul) l'ouvre bien ; Espace vaut Entree dans les
+	listes
 
 5.1.0	Zoom, repris de CODE : 25, 28, 30, 34 ou 50 lignes a l'ecran (carte
 	VGA). Menu Affichage (Alt+H) : Zoom arriere Ctrl+-, Zoom avant

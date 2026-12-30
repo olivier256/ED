@@ -1,0 +1,11 @@
+# Entree ou Espace sur le premier (ou le seul) fichier de la liste, sans bouger
+touche CTRL+O
+texte "src"
+touche ENTER
+snap 01_src_un_fichier
+touche TAB ENTER
+snap 02_entree_ouvre_X_C
+touche CTRL+O
+touche TAB SPACE
+snap 03_espace_ouvre_aussi
+touche CTRL+Q

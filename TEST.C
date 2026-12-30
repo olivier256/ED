@@ -257,7 +257,7 @@ static void check_misc(void)
 
     a = rnd((unsigned)(rlen / 4 + 1)) * 4L;
     if (a > rlen) a = rlen;
-    b = a + rnd(40000);
+    b = a + rnd(40000u);
     if (b > rlen) b = rlen;
     for (i = a; i < b; i++) if (*FARL(rseg, i) == '\n') k++;
     if (buf_count(a, b, '\n') != k) fail("buf_count", a, b);
@@ -353,7 +353,7 @@ static void edit_once(void)
 static void big_check(unsigned long s, pos_t len, pos_t mid, pos_t dup)
 {
     pos_t i;
-    unsigned char a;
+    int a;
 
     /* dup = 0 : texte = A ; dup = len : texte = A[0..mid) A A[mid..len) */
     if (BLEN() != len + dup) fail("gros fichier : longueur", BLEN(), len + dup);

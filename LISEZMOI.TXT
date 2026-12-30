@@ -16,7 +16,8 @@ dans l'environnement integre (Options > Compiler > Model : Small).
 Menus
 -----
 Alt (appuye puis relache seul) ou F10 active la barre de menus ; Alt+F,
-Alt+E, Alt+R, Alt+A ouvrent directement Fichier, Edition, Recherche, Aide.
+Alt+E, Alt+H, Alt+R, Alt+A ouvrent directement Fichier, Edition,
+Affichage, Recherche, Aide.
 Fleches pour choisir, Entree ou la lettre en blanc pour executer, Echap
 (ou Alt) pour refermer. La barre d'etat decrit l'element choisi. Les
 commandes indisponibles (Copier sans selection...) sont grisees.
@@ -25,11 +26,28 @@ commandes indisponibles (Copier sans selection...) sont grisees.
              Enregistrer sous Maj+Ctrl+S, Quitter Ctrl+Q
   Edition    Annuler Ctrl+Z, Refaire Ctrl+Y, Couper Ctrl+X, Copier Ctrl+C,
              Coller Ctrl+V, Effacer Suppr, Tout selectionner Ctrl+A
+  Affichage  Zoom arriere Ctrl+-, Zoom avant Maj+Ctrl+-
   Recherche  Chercher Ctrl+F, Poursuivre la recherche Ctrl+G (ou F3),
              Remplacer Ctrl+H
   Aide       Clavier F1 (liste des raccourcis), A propos de Ctrl+P
 
 Les menus sont decrits par les tables de MNU.C.
+
+
+Zoom
+----
+Ctrl+- reduit les caracteres et montre plus de lignes, Maj+Ctrl+- fait
+l'inverse. (Le BIOS ne transmet pas Ctrl++ ; celui du pave numerique passe,
+ainsi que Ctrl+- du pave.) Les memes commandes sont dans le menu Affichage.
+    25 lignes    caracteres 9x16 (21 lignes de texte)
+    28 lignes    9x14
+    30 lignes    9x16, image de 480 points au lieu de 400
+    34 lignes    9x14, image de 480 points
+    50 lignes    9x8 (46 lignes de texte)
+Il faut une carte VGA en couleurs ; sinon, l'ecran reste a 25 lignes. Le
+choix est ecrit dans ED.CFG, a cote de ED.EXE (ligne lines=), sans toucher
+au reste du fichier, et repris au lancement suivant. En quittant ED, le DOS
+retrouve ses 25 lignes. Repris de CODE.
 
 
 Touches
@@ -57,6 +75,7 @@ Ctrl+Z                                 annuler la derniere modification
 Ctrl+Y ou Maj+Ctrl+Z                   refaire ce qui a ete annule
 F1                                     liste des raccourcis
 Ctrl+P                                 a propos (version, memoire utilisee)
+Ctrl+- / Maj+Ctrl+-                    plus / moins de lignes a l'ecran
 Alt ou F10                             barre de menus
 Echap                                  annuler la selection
 
@@ -128,7 +147,7 @@ Principes
   EDIT : barre de menus en haut, texte gris sur bleu dans un cadre, nom
   du fichier en negatif sur le haut du cadre, barre de defilement a
   droite (indicative, selon la position du curseur), barre d'etat en
-  bas. Le texte occupe 21 lignes.
+  bas. Le texte occupe 21 lignes en 25 lignes d'ecran (voir Zoom).
   Barre d'etat : a gauche, l'aide ("F1=Aide  ALT=Activer le menu") ou
   le message en cours ; a droite, INS (insertion) ou RFP (remplacement).
   Information blanc sur cyan, qui disparait au bout de 3 secondes ou a

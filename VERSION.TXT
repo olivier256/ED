@@ -2,6 +2,13 @@ Version
 =======
 (de la plus r‚cente … la plus ancienne)
 
+5.1.0	Zoom, repris de CODE : 25, 28, 30, 34 ou 50 lignes a l'ecran (carte
+	VGA). Menu Affichage (Alt+H) : Zoom arriere Ctrl+-, Zoom avant
+	Maj+Ctrl+- (aussi Ctrl+- et Ctrl++ du pave numerique). Le choix est
+	retenu dans ED.CFG, a cote de ED.EXE (FIO.C : cfg_get, cfg_set). SCR.C :
+	hauteur variable (scr_h), image deja affichee dans un bloc DOS ; le DOS
+	retrouve 25 lignes en quittant
+
 5.0.2	Alt enfonce allume tout de suite les lettres d'acces de la barre de
 	menus, comme dans EDIT (avant, il fallait relacher Alt)
 

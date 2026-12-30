@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #include "ed.h"
 
 #define IOBUF 1024
@@ -258,4 +259,162 @@ int fio_exists(char *name)
     if (fd < 0) return 0;
     close(fd);
     return 1;
+}
+
+/* --------------------------------------------- reglages : ED.CFG */
+
+/*
+ * ED.CFG : fichier texte place a cote de ED.EXE, une ligne NOM=valeur
+ * par reglage (pour l'instant : lines=25, 28, 30, 34 ou 50). Une ligne
+ * vide ou qui commence par # ou ; est ignoree. Repris de CODE.CFG.
+ */
+#define CFGLINE 200                     /* la plus longue ligne gardee */
+
+static char cfg_dir[81] = "";           /* repertoire de ED.EXE, avec \ final */
+static char cfg_line[CFGLINE];
+static char cfg_rbuf[256];
+static int cfg_fd = -1, cfg_rlen = 0, cfg_rpos = 0;
+
+/* exe : argv[0], le nom complet du programme (DOS 3.0 et suivants) */
+void cfg_init(char *exe)
+{
+    char *p, *b = exe;
+
+    for (p = exe; *p; p++)
+        if (*p == '\\' || *p == '/' || *p == ':') b = p + 1;
+    if (b - exe < (int)sizeof(cfg_dir)) {
+        memcpy(cfg_dir, exe, (int)(b - exe));
+        cfg_dir[(int)(b - exe)] = 0;
+    }
+}
+
+static void cfg_path(char *t, char *name)
+{
+    strcpy(t, cfg_dir);
+    strcat(t, name);
+}
+
+/* Octet suivant, ou -1 */
+static int cfg_byte(void)
+{
+    if (cfg_rpos == cfg_rlen) {
+        cfg_rlen = read(cfg_fd, cfg_rbuf, sizeof(cfg_rbuf));
+        cfg_rpos = 0;
+        if (cfg_rlen <= 0) {
+            cfg_rlen = 0;
+            return -1;
+        }
+    }
+    return (unsigned char)cfg_rbuf[cfg_rpos++];
+}
+
+/* Ligne suivante dans cfg_line, sans CR ; rend sa longueur, -1 a la fin,
+   -2 si elle est trop longue (gardee coupee) */
+static int cfg_read(void)
+{
+    int c, n = 0, cut = 0;
+
+    while ((c = cfg_byte()) != -1 && c != '\n' && c != 0x1A)
+        if (n < CFGLINE - 1) cfg_line[n++] = (char)c;
+        else cut = 1;
+    if (n == 0 && c != '\n') return -1;
+    if (n && cfg_line[n - 1] == '\r') n--;
+    cfg_line[n] = 0;
+    return cut ? -2 : n;
+}
+
+/* Meme nom, sans tenir compte de la casse ? */
+static int cfg_same(char *p, char *q)
+{
+    while (*p && toupper(*p) == toupper(*q)) p++, q++;
+    return !*p && !*q;
+}
+
+/* Si cfg_line est le reglage name, rend sa valeur (sans blancs autour),
+   sinon 0. cfg_line est modifiee. */
+static char *cfg_match(char *name)
+{
+    char *p, *v, *e;
+
+    for (p = cfg_line; *p == ' ' || *p == '\t'; p++)
+        ;
+    if (*p == '#' || *p == ';' || (v = strchr(p, '=')) == 0) return 0;
+    for (e = v; e > p && (e[-1] == ' ' || e[-1] == '\t'); e--)
+        ;
+    *e = 0;
+    if (!cfg_same(p, name)) return 0;
+    v++;
+    while (*v == ' ' || *v == '\t') v++;
+    for (e = v + strlen(v); e > v && (e[-1] == ' ' || e[-1] == '\t'); e--)
+        ;
+    *e = 0;
+    return v;
+}
+
+/* Valeur du reglage name (au plus max - 1 caracteres) ; 0 s'il est absent */
+int cfg_get(char *name, char *val, int max)
+{
+    char t[96], *v;
+    int n, found = 0;
+
+    cfg_path(t, "ED.CFG");
+    if ((cfg_fd = open(t, O_RDONLY | O_BINARY)) < 0) return 0;
+    cfg_rlen = cfg_rpos = 0;
+    while (!found && (n = cfg_read()) != -1)
+        if (n >= 0 && (v = cfg_match(name)) != 0) {
+            strncpy(val, v, max - 1);
+            val[max - 1] = 0;
+            found = 1;
+        }
+    close(cfg_fd);
+    cfg_fd = -1;
+    return found;
+}
+
+static int cfg_put(int f, char *s)
+{
+    int n = strlen(s);
+
+    return write(f, s, n) == n && write(f, "\r\n", 2) == 2;
+}
+
+/*
+ * Ecrit le reglage name dans ED.CFG : remplace sa ligne, ou l'ajoute a la
+ * fin. Le reste du fichier, commentaires compris, ne change pas. On ecrit
+ * d'abord une copie, ED.CF$ : en cas d'echec (rend 0), l'original reste.
+ */
+int cfg_set(char *name, char *val)
+{
+    static char keep[CFGLINE];
+    char old[96], tmp[96], set[40];
+    int f, n, have, done = 0, ok = 1;
+
+    cfg_path(old, "ED.CFG");
+    cfg_path(tmp, "ED.CF$");
+    strcpy(set, name);
+    strcat(set, "=");
+    strcat(set, val);
+
+    f = open(tmp, O_CREAT | O_TRUNC | O_WRONLY | O_BINARY, S_IREAD | S_IWRITE);
+    if (f < 0) return 0;
+    have = (cfg_fd = open(old, O_RDONLY | O_BINARY)) >= 0;
+    cfg_rlen = cfg_rpos = 0;
+    while (have && ok && (n = cfg_read()) != -1) {
+        if (n == -2) ok = 0;            /* trop longue : on n'y touche pas */
+        strcpy(keep, cfg_line);
+        if (!done && cfg_match(name)) {
+            strcpy(keep, set);
+            done = 1;
+        }
+        if (!cfg_put(f, keep)) ok = 0;
+    }
+    if (have) close(cfg_fd);
+    cfg_fd = -1;
+    if (!done && !cfg_put(f, set)) ok = 0;
+    if (close(f) != 0) ok = 0;
+    if (!ok || (have && remove(old) != 0)) {
+        remove(tmp);
+        return 0;
+    }
+    return rename(tmp, old) == 0;
 }

@@ -11,32 +11,115 @@
 #include <dos.h>
 #include "ed.h"
 
-cell_t scr_sh[SCOLS * SROWS];           /* image en preparation */
+cell_t scr_sh[SCOLS * MAXROWS];         /* image en preparation */
+int scr_h = 25;                         /* rangees de l'ecran (zoom) */
 
-static cell_t scr_on[SCOLS * SROWS];    /* image deja a l'ecran */
+static cell_t far *scr_on = 0;          /* image deja a l'ecran (bloc DOS) */
 static cell_t far *vram;
 static int cur_r = -1, cur_c = -1, cur_ins = -1;
 static unsigned orig_shape;
 
+static void bios(unsigned ax, unsigned bx)
+{
+    union REGS r;
+
+    r.x.ax = ax;
+    r.x.bx = bx;
+    int86(0x10, &r, &r);
+}
+
+/* Une carte VGA en couleurs ? Sans elle, 25 lignes seulement */
+int scr_vga(void)
+{
+    static int vga = -1;
+    union REGS r;
+
+    if (vga < 0) {
+        r.x.ax = 0x1A00;
+        int86(0x10, &r, &r);
+        vga = r.h.al == 0x1A && r.h.bl == 8;
+    }
+    return vga;
+}
+
+static void crtc(int reg, int v)
+{
+    outportb(0x3D4, reg);
+    outportb(0x3D5, v);
+}
+
 /*
- * Ecran 80x25 texte uniquement. Si le mode courant n'est pas
- * 80x25 (40 colonnes, 43/50 lignes, graphique), on repasse en
- * mode 3 ; DISPLAY.SYS recharge alors la page de codes active.
+ * Passe a une image de 480 points, comme le mode graphique 640x480, au lieu
+ * des 400 du mode texte : n rangees de h points. Le BIOS ne sait pas le
+ * faire, on regle la carte VGA. (Repris de CODE.)
+ */
+static void points480(int n, int h)
+{
+    int e = n * h - 1;                  /* derniere ligne de points */
+
+    disable();
+    crtc(0x11, 0x0C);                   /* deverrouille les registres 0 a 7 */
+    crtc(0x06, 0x0B);                   /* 525 lignes en tout */
+    crtc(0x10, 0xEA);                   /* synchronisation */
+    crtc(0x15, 0xE7);                   /* extinction : debut, fin */
+    crtc(0x16, 0x04);
+    crtc(0x07, 0x3C | ((e >> 7) & 0x02) | ((e >> 3) & 0x40));
+    crtc(0x12, e & 0xFF);               /* fin de l'image */
+    outportb(0x3C2, (inportb(0x3CC) & 0x0D) | 0xE2);
+    enable();
+}
+
+/*
+ * Met le mode texte 80 x n, ecran efface. DISPLAY.SYS fournit alors les
+ * polices de la page de codes active.
+ *   25 : 9x16, 400 points    28 : 9x14, 400 points    50 : 9x8, 400 points
+ *   30 : 9x16, 480 points    34 : 9x14, 480 points
+ */
+static void text(int n)
+{
+    union REGS r;
+
+    if (scr_vga()) bios(0x1202, 0x30);  /* 400 points */
+    bios(0x0003, 0);
+    if (n == 28 || n == 34) bios(0x1111, 0);
+    if (n == 50) bios(0x1112, 0);
+    if (n == 30) points480(30, 16);
+    if (n == 34) points480(34, 14);
+    if (n != 25) {                      /* le BIOS doit le savoir */
+        *(unsigned char far *)MK_FP(0x40, 0x84) = (unsigned char)(n - 1);
+        *(unsigned short far *)MK_FP(0x40, 0x4C) = n * SCOLS * 2;
+    }
+    r.h.ah = 0x03;
+    r.h.bh = 0;
+    int86(0x10, &r, &r);
+    orig_shape = r.x.cx;
+}
+
+/*
+ * Mode texte de scr_h rangees, 80 colonnes. Si l'ecran n'y est pas deja
+ * (40 colonnes, autre hauteur, graphique), change de mode. Sans carte VGA
+ * en couleurs, ou en monochrome : 25 rangees.
+ * Rend 0 si la memoire manque (image deja a l'ecran : bloc DOS).
  */
 int scr_init(void)
 {
     union REGS r;
-    unsigned off, rows;
+    unsigned off, rows, seg;
     int mode, i;
 
+    if (!scr_on) {
+        if (allocmem(SCOLS * MAXROWS / 8, &seg) != -1) return 0;
+        scr_on = (cell_t far *)MK_FP(seg, 0);
+    }
     r.h.ah = 0x0F;
     int86(0x10, &r, &r);
     mode = r.h.al & 0x7F;
+    if (mode == 7 || !scr_vga()) scr_h = 25;
     rows = *(unsigned char far *)MK_FP(0x40, 0x84);   /* 0 avant l'EGA */
     if (mode != 7 && ((mode != 3 && mode != 2) || r.h.ah != SCOLS ||
-                      (rows != 0 && rows != SROWS - 1))) {
-        r.x.ax = 0x0003;
-        int86(0x10, &r, &r);
+                      (rows != 0 && rows != (unsigned)SROWS - 1) ||
+                      (rows == 0 && SROWS != 25))) {
+        text(SROWS);
         mode = 3;
     }
     off = *(unsigned short far *)MK_FP(0x40, 0x4E);   /* page active */
@@ -53,14 +136,23 @@ int scr_init(void)
         scr_sh[i] = (A_TEXT << 8) | ' ';
         scr_on[i] = 0;                  /* force le premier affichage */
     }
+    cur_r = cur_c = cur_ins = -1;
     return 1;
+}
+
+/* Change le nombre de rangees ; il faut ensuite tout recomposer */
+void scr_lines(int n)
+{
+    scr_h = n;
+    scr_init();
 }
 
 void scr_flush(void)
 {
     register unsigned i;
     unsigned n = SCOLS * SROWS;
-    cell_t *s = scr_sh, *o = scr_on;
+    cell_t *s = scr_sh;
+    cell_t far *o = scr_on;
     cell_t far *v = vram;
 
     for (i = 0; i < n; i++)
@@ -185,6 +277,10 @@ void scr_done(void)
     union REGS r;
     int i;
 
+    if (SROWS != 25) {                  /* le DOS retrouve ses 25 lignes */
+        text(25);
+        scr_h = 25;
+    }
     for (i = 0; i < SROWS; i++)
         scr_fill(i, 0, SCOLS, ' ', 0x07);  /* ecran DOS normal */
     scr_flush();

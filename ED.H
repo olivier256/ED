@@ -8,7 +8,7 @@
  */
 
 /* Numero de version : defini ici, et nulle part ailleurs */
-#define ED_VERSION "5.0.2"
+#define ED_VERSION "5.1.0"
 
 #ifndef EDW_H
 #define EDW_H
@@ -20,8 +20,9 @@ typedef long pos_t;                 /* position dans le texte */
 
 #define NOPOS   (-1L)               /* "aucune position" */
 
-#define SCOLS   80                  /* ecran 80x25 uniquement */
-#define SROWS   25
+#define SCOLS   80                  /* 80 colonnes */
+#define MAXROWS 50                  /* rangees au plus (zoom) */
+#define SROWS   scr_h               /* 25, 28, 30, 34 ou 50 rangees */
 
 /* Couleurs facon EDIT */
 #define A_TEXT  0x17                /* gris sur bleu */
@@ -56,16 +57,16 @@ typedef long pos_t;                 /* position dans le texte */
 #define A_DLSL2 0x70                /* ...liste inactive */
 #define A_DBDEF 0x7F                /* crochets du bouton par defaut */
 
-/* Disposition de l'ecran, facon EDIT :
+/* Disposition de l'ecran, facon EDIT (ici en 25 rangees) :
  *   rangee 0       barre de menus
  *   rangee 1       haut du cadre, nom du fichier en negatif
- *   rangees 2-22   texte (21 rangees)
+ *   rangees 2-22   texte (21 rangees ; SROWS - 4 en general)
  *   rangee 23      bas du cadre
  *   rangee 24      barre d'etat
  */
 #define MROW    0                   /* barre de menus */
 #define TROW0   2                   /* premiere rangee de texte */
-#define TROWS   21                  /* rangees 2 a 22 */
+#define TROWS   (SROWS - 4)         /* rangees de texte */
 #define TCOL0   1                   /* premiere colonne de texte */
 #define TCOLS   78                  /* colonnes 1 a 78 */
 #define SROW    (SROWS - 1)         /* barre d'etat */
@@ -138,9 +139,12 @@ int   col_of(pos_t r, pos_t p);
 pos_t pos_at_col(pos_t r, int goal);
 
 /* ------------------------------------------------------------ SCR.C */
-extern cell_t scr_sh[SCOLS * SROWS];
+extern cell_t scr_sh[SCOLS * MAXROWS];
+extern int scr_h;
 
 int  scr_init(void);
+int  scr_vga(void);
+void scr_lines(int n);
 void scr_done(void);
 void scr_flush(void);
 void scr_cursor(int row, int col);
@@ -235,6 +239,9 @@ void fio_savname(char *name, char *sav);
 void fio_unsav(char *name);
 int  fio_hassav(char *name);
 int  fio_exists(char *name);
+void cfg_init(char *exe);
+int  cfg_get(char *name, char *val, int max);
+int  cfg_set(char *name, char *val);
 
 /* ------------------------------------------------------------ KBD.C */
 unsigned long kbd_ticks(void);
@@ -268,6 +275,9 @@ void kbd_idle(void);
 #define K_F1      KX(0x3B)
 #define K_F3      KX(0x3D)
 #define K_F10     KX(0x44)
+#define K_CMINUS  31                /* Ctrl+- (avec Maj : Ctrl+_) */
+#define K_CPMINUS KX(0x8E)          /* Ctrl+-, pave numerique */
+#define K_CPPLUS  KX(0x90)          /* Ctrl++, pave numerique */
 #define K_STAB    KX(0x0F)          /* Maj+Tab */
 #define K_CTRLH   0x208             /* Ctrl+H (distinct de Retour arriere) */
 #define K_ALTTAP  0x300             /* Alt appuye puis relache seul */
@@ -286,7 +296,7 @@ enum {
     C_BKSP, C_DEL, C_WBKSP, C_WDEL, C_ENTER, C_TAB, C_INS, C_ESC,
     C_SELALL, C_COPY, C_CUT, C_PASTE, C_FIND, C_FINDNEXT,
     C_SAVE, C_OPEN, C_NEW, C_QUIT, C_UNDO, C_REDO, C_ABOUT,
-    C_SAVEAS, C_REPLACE, C_KEYS, C_CLEAR, C_MENU
+    C_SAVEAS, C_REPLACE, C_KEYS, C_CLEAR, C_MENU, C_ZOOMOUT, C_ZOOMIN
 };
 
 #endif

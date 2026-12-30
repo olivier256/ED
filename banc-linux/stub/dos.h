@@ -22,5 +22,9 @@ void harderr(int (*f)());
 void hardresume(int r);
 void ctrlbrk(int (*f)(void));
 int getcbrk(void);
+void outportb(int port, unsigned char v);
+unsigned char inportb(int port);
+void disable(void);
+void enable(void);
 int setcbrk(int v);
 #endif

@@ -34,6 +34,9 @@ en mémoire EMS, annulation sur plusieurs niveaux, enregistrement vérifié.
   `NOM.BAK`.
 - **Sauvegarde automatique** dans `NOM.SAV`, proposée à la réouverture
   après une coupure.
+- **Zoom** : 25, 28, 30, 34 ou 50 lignes à l'écran (carte VGA), avec
+  Ctrl+- et Maj+Ctrl+- ou le menu Affichage. Le choix est retenu dans
+  `ED.CFG`.
 - **Économe** : pendant l'attente du clavier, le processeur est suspendu
   (HLT). Dans une VM, l'hôte ne consomme presque rien.
 
@@ -59,7 +62,8 @@ F1 affiche la liste des raccourcis. Les principaux :
 | Quitter | Ctrl+Q | Coller | Ctrl+V | | |
 | | | Tout sélectionner | Ctrl+A | | |
 
-Ctrl+P affiche la version et la mémoire utilisée, Inser bascule entre
+Ctrl+- et Maj+Ctrl+- changent le nombre de lignes à l'écran (menu
+Affichage). Ctrl+P affiche la version et la mémoire utilisée, Inser bascule entre
 insertion et remplacement (INS / RFP en bas à droite). La liste complète
 est dans [LISEZMOI.TXT](LISEZMOI.TXT).
 

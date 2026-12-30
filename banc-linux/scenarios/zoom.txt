@@ -1,0 +1,19 @@
+snap 01_25
+touche CMINUS
+snap 02_28
+touche CMINUS CMINUS CMINUS
+snap 03_50
+touche CMINUS
+snap 04_50_encore
+touche ALT+H
+snap 05_menu_affichage
+touche ESC
+touche F1
+snap 06_clavier_50
+touche ESC
+touche CTRL+O
+snap 07_ouvrir_50
+touche ESC
+touche SHIFT+CMINUS
+snap 08_34
+touche CTRL+Q

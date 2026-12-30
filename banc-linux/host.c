@@ -17,7 +17,7 @@ int _doserrno = 0;
 
 static unsigned char ivt[4096];
 static unsigned char bios[256];
-static unsigned short vram[80 * 25];
+static unsigned short vram[80 * 50];
 static int cur_r, cur_c, cur_shape = 0x0607;
 
 /* ---- memoire DOS : blocs de 16 Ko */
@@ -66,6 +66,10 @@ void *host_fp(unsigned seg, unsigned off)
 }
 
 void segread(struct SREGS *s) { memset(s, 0, sizeof(*s)); }
+void outportb(int port, unsigned char v) { (void)port; (void)v; }
+unsigned char inportb(int port) { (void)port; return 0; }
+void disable(void) {}
+void enable(void) {}
 void harderr(int (*f)()) { (void)f; }
 void hardresume(int r) { (void)r; }
 void ctrlbrk(int (*f)(void)) { (void)f; }
@@ -108,7 +112,9 @@ int int86(int n, union REGS *i, union REGS *o)
             r.h.al = (unsigned char)(last_shift | (bios[0x17] & 0x0C));
         }
     } else if (n == 0x10) {
-        if (r.h.ah == 0x0F) { r.h.al = 3; r.h.ah = 80; }
+        if (r.x.ax == 0x1A00) { r.h.al = 0x1A; r.h.bl = 8; }      /* VGA couleur */
+        else if (r.x.ax == 0x0003) { bios[0x84] = 24; memset(vram, 0, sizeof vram); }
+        else if (r.h.ah == 0x0F) { r.h.al = 3; r.h.ah = 80; }
         else if (r.h.ah == 0x03) { r.x.cx = 0x0607; }
         else if (r.h.ah == 0x02) { cur_r = r.h.dh; cur_c = r.h.dl; }
         else if (r.h.ah == 0x01) { cur_shape = r.x.cx; }
@@ -162,7 +168,7 @@ static void key_name(char *n)
     K("RIGHT", 0xE0, 0x4D) K("HOME", 0xE0, 0x47) K("END", 0xE0, 0x4F) K("PGUP", 0xE0, 0x49)
     K("PGDN", 0xE0, 0x51) K("DEL", 0xE0, 0x53) K("INS", 0xE0, 0x52) K("F1", 0, 0x3B)
     K("F3", 0, 0x3D) K("F10", 0, 0x44) K("SPACE", ' ', 0x39) K("CTRL+HOME", 0xE0, 0x77)
-    K("CTRL+END", 0xE0, 0x75)
+    K("CTRL+END", 0xE0, 0x75) K("CMINUS", 31, 0x0C)
     fprintf(stderr, "touche inconnue : %s\n", n);
     exit(7);
 }
@@ -174,7 +180,9 @@ static void snap(const char *name)
     int vis = cur_r < 25;
     snprintf(path, sizeof path, "%s/%s.bin", snapdir, name);
     f = fopen(path, "wb");
-    fwrite(vram, 2, 80 * 25, f);
+    int rows = bios[0x84] + 1;
+    vis = cur_r < rows;
+    fwrite(vram, 2, 80 * rows, f);
     fputc(cur_r, f); fputc(cur_c, f); fputc(vis && cur_shape < 0x2000, f);
     fputc(cur_shape == 0x0607 ? 1 : 0, f);
     fclose(f);

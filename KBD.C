@@ -231,6 +231,10 @@ static struct kmap kmap[] = {
     { K_F3,      C_FINDNEXT},       /* comme EDIT */
     { K_F1,      C_KEYS    },
     { K_F10,     C_MENU    },
+    { K_CMINUS,  C_ZOOMOUT },       /* avec Maj : C_ZOOMIN (le BIOS jette
+                                       Ctrl+= et Ctrl++) */
+    { K_CPMINUS, C_ZOOMOUT },
+    { K_CPPLUS,  C_ZOOMIN  },
     { K_ALTTAP,  C_MENU    },
     /*
      * Raccourcis facon Mac a ajouter plus tard, par exemple si

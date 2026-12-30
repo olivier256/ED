@@ -69,6 +69,13 @@ static struct mitem m_edit[] = {
       "S\202lectionne tout le texte" }
 };
 
+static struct mitem m_view[] = {
+    { "Zoom a&rri\212re",        "Ctrl+-",     C_ZOOMOUT,
+      "Caract\212res plus petits, plus de lignes \205 l'\202cran" },
+    { "Zoom a&vant",           "Maj+Ctrl+-", C_ZOOMIN,
+      "Caract\212res plus grands, moins de lignes \205 l'\202cran" }
+};
+
 static struct mitem m_search[] = {
     { "&Chercher...",          "Ctrl+F",     C_FIND,
       "Cherche le texte sp\202cifi\202" },
@@ -91,7 +98,8 @@ static struct mitem m_help[] = {
 static struct menu menus[] = {
     { "&Fichier",   1,  m_file,   NITEMS(m_file)   },
     { "&Edition",   10, m_edit,   NITEMS(m_edit)   },
-    { "&Recherche", 19, m_search, NITEMS(m_search) },
+    { "Affic&hage", 19, m_view,   NITEMS(m_view)   },
+    { "&Recherche", 30, m_search, NITEMS(m_search) },
     { "&Aide",      73, m_help,   NITEMS(m_help)   }
 };
 #define NMENU NITEMS(menus)
@@ -144,9 +152,10 @@ int mnu_alt(int code)
     switch (code) {
     case KX(0x21): return 0;                /* F */
     case KX(0x12): return 1;                /* E */
-    case KX(0x13): return 2;                /* R */
+    case KX(0x23): return 2;                /* H (Affichage) */
+    case KX(0x13): return 3;                /* R */
     case KX(0x1E):                          /* A (QWERTY) */
-    case KX(0x10): return 3;                /* A (AZERTY) */
+    case KX(0x10): return 4;                /* A (AZERTY) */
     }
     return -1;
 }

@@ -47,7 +47,7 @@ static char findstr[64];       /* texte cherche */
 static char repstr[64];         /* texte de remplacement */
 static int f_case = 0, f_word = 0;  /* differencier la casse, mot entier */
 static int bar_hot = 0;         /* Alt enfonce : lettres d'acces des menus allumees */
-static pos_t rs[4 * SROWS + 1];
+static pos_t rs[4 * MAXROWS + 1];
 
 /*
  * Message dans la ligne du bas (la bordure du cadre, remplacee un
@@ -1150,6 +1150,42 @@ static void do_replace(void)
     say(t, 0);
 }
 
+/* ------------------------------------------------------------ zoom */
+
+/* Hauteurs d'ecran possibles (repris de CODE) */
+static int heights[] = { 25, 28, 30, 34, 50 };
+#define NH ((int)(sizeof(heights) / sizeof(heights[0])))
+
+/* La hauteur n, ou 25 si elle n'existe pas */
+static int height_ok(int n)
+{
+    int i;
+
+    for (i = 0; i < NH; i++)
+        if (heights[i] == n) return n;
+    return 25;
+}
+
+/* Cran suivant (d = 1 : caracteres plus petits, plus de lignes) ou
+   precedent (-1) ; retenu dans ED.CFG */
+static void do_zoom(int d)
+{
+    static char m[40];
+    int i = 0;
+
+    while (i < NH - 1 && heights[i] != SROWS) i++;
+    i += d;
+    if (i < 0 || i >= NH || !scr_vga()) return;
+    scr_lines(heights[i]);
+    trows = TROWS;
+    utos((unsigned)SROWS, m);
+    if (cfg_set("lines", m)) {
+        strcat(m, " lignes");
+        say(m, 0);
+    } else
+        say("R\202glage non enregistr\202 : impossible d'\202crire ED.CFG", 1);
+}
+
 /* ---------------------------------------------------- aide : clavier */
 
 static char *keys_txt[] = {
@@ -1169,6 +1205,10 @@ static char *keys_txt[] = {
     "  Suppr                Effacer (la s\202lection)",
     "  Ctrl+A               Tout s\202lectionner",
     "  Inser                Insertion / remplacement",
+    "",
+    "AFFICHAGE",
+    "  Ctrl+-               Zoom arri\212re (plus de lignes)",
+    "  Maj+Ctrl+-           Zoom avant (moins de lignes)",
     "",
     "RECHERCHE",
     "  Ctrl+F               Chercher",
@@ -1191,7 +1231,7 @@ static char *keys_txt[] = {
     "",
     "MENUS ET AIDE",
     "  Alt, F10             Active la barre de menus",
-    "  Alt+F, E, R, A       Ouvre un menu",
+    "  Alt+F, E, H, R, A    Ouvre un menu",
     "  F1                   Cette liste",
     "  Ctrl+P               A propos de ED"
 };
@@ -1323,6 +1363,8 @@ static int cmd_ok(int cmd)
     case C_CLEAR:    return has_sel();
     case C_PASTE:    return buf_cliplen() > 0;
     case C_FINDNEXT: return findstr[0] != 0;
+    case C_ZOOMOUT:  return scr_vga() && SROWS < MAXROWS;
+    case C_ZOOMIN:   return SROWS > 25;
     case C_UNDO:     return (u_have && !u_undone) || jn_len(ST_JRN) > 0;
     case C_REDO:     return (u_have && u_undone) || jn_len(ST_RED) > 0;
     }
@@ -1361,6 +1403,7 @@ static void handle(int k, int shift)
             return;
         }
     }
+    if (cmd == C_ZOOMOUT && shift) cmd = C_ZOOMIN;  /* Maj+Ctrl+- */
     switch (cmd) {
     case C_NONE:
         if (k >= 32 && k < 256 && k != 127) type_char(k);
@@ -1430,6 +1473,8 @@ static void handle(int k, int shift)
     case C_REDO:     do_undo(1); break;
     case C_KEYS:     keys_box(); break;
     case C_ABOUT:    about_box(); break;
+    case C_ZOOMOUT:  do_zoom(1); break;
+    case C_ZOOMIN:   do_zoom(-1); break;
     }
     if (!keepgoal) goal = -1;
     if (!u_keep) u_run = R_NONE;        /* le groupe de frappe est clos */
@@ -1452,6 +1497,7 @@ int main(int argc, char *argv[])
     int i, k, shift, oldbrk, how;
     char *file = 0, *a;
     static char full[81];
+    char tmp[8];
 
     for (i = 1; i < argc; i++) {
         a = argv[i];
@@ -1470,6 +1516,9 @@ int main(int argc, char *argv[])
         return 1;
     }
     kbd_init();
+    cfg_init(argv[0]);
+    if (cfg_get("lines", tmp, sizeof(tmp)))
+        scr_h = height_ok(atoi(tmp));
     if (!scr_init()) {
         puts("ED : mode video non gere.");
         buf_done();

@@ -524,7 +524,7 @@ static pos_t para_up(pos_t p)
 
     if (p > 0 && buf_at(p - 1) == '\n') p--;
     q = buf_rfind(p, '\n');
-    return q == NOPOS ? 0 : q + 1;
+    return q == NOPOS ? 0L : q + 1;
 }
 
 static pos_t para_down(pos_t p)

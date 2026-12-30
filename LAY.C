@@ -105,7 +105,7 @@ pos_t row_start(pos_t p)
     pos_t r, e;
 
     r = buf_rfind(p, '\n');            /* debut du paragraphe */
-    r = (r == NOPOS) ? 0 : r + 1;
+    r = (r == NOPOS) ? 0L : r + 1;
     for (;;) {
         e = lay_row(r, (cell_t *)0, 0);
         if (p < e) return r;

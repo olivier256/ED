@@ -1018,7 +1018,7 @@ int buf_check(void)
     }
     if (sum != b_total) return 3;
     for (b = 0; b < NST; b++)
-        if (stbase[b] >= BLKSZ || stlen[b] < stbase[b] ||
+        if (stbase[b] >= BLKSZ || stlen[b] < (pos_t)stbase[b] ||
             stlen[b] > (pos_t)stn[b] * BLKSZ ||
             (stn[b] > 0 && stlen[b] <= (pos_t)(stn[b] - 1) * BLKSZ))
             return 4;

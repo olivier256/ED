@@ -167,12 +167,12 @@ int kbd_get(int *shift)
 
     alt_arm = 0;
     alt_held = (*(unsigned char far *)MK_FP(0x40, 0x17) & 0x08) != 0;
-    r.h.ah = kbd_enh ? 0x10 : 0x00;
+    r.h.ah = (unsigned char)(kbd_enh ? 0x10 : 0x00);
     int86(0x16, &r, &r);
     asc = r.h.al;
     scan = r.h.ah;
 
-    r.h.ah = kbd_enh ? 0x12 : 0x02;
+    r.h.ah = (unsigned char)(kbd_enh ? 0x12 : 0x02);
     int86(0x16, &r, &r);
     *shift = (r.h.al & 0x03) != 0;
 
